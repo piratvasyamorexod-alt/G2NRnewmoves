@@ -3,6 +3,8 @@
 #include "save_filter.hpp"
 #include "climb_slots.hpp"
 #include "climb_gate.hpp"
+#include "TurnT2.hpp"
+#include "turn_guard.hpp"
 #include <cstring>
 #include <array>
 #include <climits>
@@ -58,7 +60,7 @@ void Log(const char* line) {
         file.open(path,std::ios::app);
     }
     if (!file) { file.clear(); file.open("G2NRSprint.log",std::ios::app); }
-    if (file) file << "[G2NRSprint 0.4.19] " << line << '\n';
+    if (file) file << "[G2NRSprint 0.4.20] " << line << '\n';
 }
 bool Focus() {
     HWND window=GetForegroundWindow();
@@ -747,7 +749,9 @@ void RemoveWhenGrounded(const char* reason) {
     }
     Remove();
 }
+void ClearTurn();
 void Reset() {
+    ClearTurn();
     disabledBrakeSince=0;disabledBrakeModel=nullptr;
     previousLanding=false; previousLandingBody=-1; previousBraking=false;
     RemoveWade(); Remove(); state.reset(); knownHero=nullptr; knownWorld=nullptr; loggedUnsupported=false; landOverlayFailed=false; fallOverlayFailed=false; wadeOverlayFailed=false;
@@ -813,11 +817,183 @@ bool PelvisSample(zCModelAniActive* active,zVEC3& result,bool lerp) {
     }
     return true;
 }
+
+// T2 is a local visual pose layer, never a movement/controller hook.
+// Native AdvanceAnis writes local samples before CalcBlending at 0x57D71C;
+// the second call site 0x57F897 can run outside that update. Scope the
+// additive pass to the first path, at most once per node per update.
+struct TurnState {
+    struct Changed { bool valid=false; zCModelNodeInst* identity=nullptr; float raw[3][4]{}, adjusted[3][4]{}; };
+    turnt2::State filter;
+    turnt2::Channels channels{};
+    zCModel* model=nullptr;
+    oCNpc* hero=nullptr;
+    zCWorld* world=nullptr;
+    unsigned long time=0;
+    zVEC3 pos;
+    bool seen=false, scoped=false, logged=false, magic=false;
+    zCModelAni* ani=nullptr;
+    double weight=0.;
+    std::array<Changed,34> changed{};
+};
+TurnState turnLayer;
+constexpr const char* TurnBones[34]={
+    "BIP01","BIP01 PELVIS","BIP01 SPINE","BIP01 SPINE1","BIP01 SPINE2","BIP01 NECK","BIP01 HEAD",
+    "ZS_HELMET","BIP01 L CLAVICLE","BIP01 L UPPERARM","BIP01 L FOREARM","BIP01 L HAND","BIP01 L FINGER0",
+    "ZS_LEFTHAND","ZS_LEFTARM","BIP01 R CLAVICLE","BIP01 R UPPERARM","BIP01 R FOREARM","BIP01 R HAND",
+    "BIP01 R FINGER0","ZS_RIGHTHAND","ZS_CROSSBOW","ZS_LONGSWORD","ZS_SHIELD","ZS_BOW","ZS_SWORD",
+    "BIP01 L THIGH","BIP01 L CALF","BIP01 L FOOT","BIP01 L TOE0","BIP01 R THIGH","BIP01 R CALF","BIP01 R FOOT","BIP01 R TOE0"
+};
+void UndoTurn(zCModel* model) {
+    // Don't dereference a remembered pointer after load/model replacement.
+    const bool same=model&&player&&turnLayer.model==model&&turnLayer.hero==player
+        &&turnLayer.world==player->GetHomeWorld()&&model->nodeList.GetNumInList()==34;
+    for (int i=1;i<34;++i) {
+        auto& c=turnLayer.changed[i];
+        if (!c.valid) continue;
+        if (same&&model->nodeList[i]==c.identity) {
+            auto* n=model->nodeList[i];
+            bool unchanged=true;
+            for (int k=0;k<3;++k) for (int j=0;j<4;++j)
+                unchanged=unchanged&&n->trafo[k][j]==c.adjusted[k][j];
+            // If another animation or plugin already supplied a fresh pose,
+            // leave it untouched. Otherwise restore our previous native matrix.
+            if (unchanged) for (int k=0;k<3;++k) for (int j=0;j<4;++j) n->trafo[k][j]=c.raw[k][j];
+        }
+        c.valid=false;
+    }
+}
+void ClearTurn() {
+    UndoTurn(player&&player->GetHomeWorld()?player->GetModel():nullptr);
+    turnLayer=TurnState{};
+}
+bool TurnRig(zCModel* model) {
+    if (!Compatible(model)||model->nodeList.GetNumInList()!=34) return false;
+    for (int j=0;j<34;++j) {
+        const auto* node=model->nodeList[j];
+        if (!node||!node->protoNode||!Eq(node->protoNode->nodeName,TurnBones[j])) return false;
+    }
+    return true;
+}
+zCModelAni* TurnRun(zCModel* model,bool magic) {
+    if (!model) return nullptr;
+    auto* proto=static_cast<zCModelPrototype*>(nullptr);
+    for (int i=1;i<model->modelProtoList.GetNumInList();++i)
+        if (OwnPrototype(model->modelProtoList[i])) {proto=model->modelProtoList[i];break;}
+    if (!proto) return nullptr;
+    const auto* run=ProtoAni(proto,magic?"S_MAGRUNL":"S_RUNL");
+    if (!run||run->numFrames!=33||run->numNodes!=34||std::fabs(run->fpsRate-50.f)>.01f) return nullptr;
+    return const_cast<zCModelAni*>(run);
+}
+void BeginTurn(zCModel* model) {
+    if (!player||model!=player->GetModel()) return;
+    UndoTurn(model);
+    turnLayer.scoped=false;turnLayer.ani=nullptr;
+    auto* ai=player->GetAnictrl();
+    const int bs=player->GetBodyState(),body=bs&BS_ONLY_STATE;
+    const int mode=player->GetWeaponMode();
+    const bool magic=mode==NPC_WEAPON_MAG;
+    const bool eligible=state.enabled&&Context()&&ai&&ai->waterLevel==0
+        &&(body==BS_RUN||body==BS_SPRINT)&&!(bs&BS_MOD_ACTIVE)
+        &&ai->GetActionMode()==ANI_ACTION_RUN&&ai->walkmode==ANI_WALKMODE_RUN
+        &&ai->aboveFloor>=-20.f&&ai->aboveFloor<=20.f
+        &&(mode==NPC_WEAPON_NONE||magic)&&
+        (magic||(!player->GetLeftHand()&&!player->GetRightHand()))&&
+        !player->GetInteractMob()&&!player->interactItem&&!ClimbBusy(model)
+        &&!LandingActive(model)&&!WadeBusy(model)&&!WadeNativeBusy(model)&&
+        ModelHasOwn(model)&&TurnRig(model)&&ztimer;
+    auto* run=eligible?TurnRun(model,magic):nullptr;
+    auto* active=run?model->GetActiveAni(run):nullptr;
+    if (!active||active->protoAni!=run) {
+        ClearTurn();return;
+    }
+    const auto dir=player->GetAtVectorWorld();
+    const auto pos=player->GetPositionWorld();
+    const double yaw=std::atan2(double(dir[0]),double(dir[2]))*180./3.141592653589793;
+    const unsigned long time=ztimer->totalTime;
+    const bool same=turnLayer.seen&&turnLayer.model==model&&turnLayer.hero==player&&turnLayer.world==player->GetHomeWorld()
+        &&turnLayer.magic==magic;
+    if (!same) {
+        ClearTurn();turnLayer.seen=true;turnLayer.model=model;turnLayer.hero=player;turnLayer.world=player->GetHomeWorld();
+        turnLayer.magic=magic;turnLayer.time=time;turnLayer.pos=pos;
+        turnLayer.channels=turnLayer.filter.measure(yaw,.02);
+    } else if (time!=turnLayer.time) {
+        const double dt=double(time-turnLayer.time)*.001;
+        const double dx=double(pos[0])-turnLayer.pos[0],dz=double(pos[2])-turnLayer.pos[2];
+        const double dist=std::sqrt(dx*dx+dz*dz);
+        turnLayer.time=time;turnLayer.pos=pos;
+        if (G2NRSprint::TurnDiscontinuous(dt,dist)) {
+            turnLayer.filter.reset();turnLayer.channels={};turnLayer.weight=0.;
+            turnLayer.filter.measure(yaw,.02);
+        } else {
+            turnLayer.channels=turnLayer.filter.measure(yaw,dt);
+            const double wanted=ForwardHeld()?G2NRSprint::TurnSpeedWeight(dist/dt):0.;
+            turnLayer.weight+=(wanted-turnLayer.weight)*(1.-std::exp(-dt/.08));
+            if (turnLayer.weight<.001) turnLayer.weight=0.;
+        }
+    }
+    turnLayer.ani=run;turnLayer.scoped=true;
+}
+void EndTurn(zCModel* model) {
+    if (turnLayer.scoped&&turnLayer.model==model) turnLayer.scoped=false;
+}
+void ApplyTurnNode(zCModelNodeInst* node,zCModel* model) {
+    if (!turnLayer.scoped||model!=turnLayer.model||!node||!turnLayer.ani||
+        turnLayer.weight<=0.||(turnLayer.channels.leg==0.&&turnLayer.channels.body==0.&&turnLayer.channels.look==0.)) return;
+    int index=-1;
+    for (int j=1;j<34;++j) if (model->nodeList[j]==node) {index=j;break;}
+    if (index<1||turnLayer.changed[index].valid) return;
+    // The magic run shares the complete R1 leg, pelvis and spine samples.
+    // Its right arm and hand are deliberately different: keep the rune pose.
+    if (turnLayer.magic&&index>=15&&index<=19) return;
+    int tableIndex=-1;
+    for (int j=0;j<18;++j) if (turnt2::data::joint[j]==index) {tableIndex=j;break;}
+    if (tableIndex<0||node->numNodeAnis<1||node->numNodeAnis>6) return;
+    zCModelAniActive* active=nullptr;float animWeight=0.f;
+    for (int j=0;j<node->numNodeAnis;++j) {
+        const auto& it=node->nodeAniList[j];
+        if (it.modelAni&&it.modelAni->protoAni==turnLayer.ani) {
+            active=it.modelAni;animWeight=it.weight;break;
+        }
+    }
+    if (!active||!std::isfinite(active->actFrame)||!std::isfinite(animWeight)||animWeight<=0.f) return;
+    const double phase=active->actFrame;
+    const double w=turnt2::clamp(turnLayer.weight,0.,1.)*turnt2::clamp(animWeight,0.,1.);
+    const auto& in=turnLayer.channels;
+    turnt2::Sample sampler[3]={{in.leg,phase},{in.body,phase},{in.look,phase}};
+    auto axis=sampler[turnt2::data::channel[tableIndex]].get(tableIndex+2);
+    if (index==6) axis=axis+sampler[2].get(1)-sampler[1].get(1);
+    float m[4][4]{};
+    auto& c=turnLayer.changed[index];
+    for (int k=0;k<3;++k) for (int j=0;j<4;++j) {
+        const float value=node->trafo[k][j];
+        if (!std::isfinite(value)) return;
+        c.raw[k][j]=value;m[k][j]=value;
+    }
+    m[3][3]=1.f;
+    if (index==1) {
+        auto p=sampler[0].get(0);
+        p.y+=.00175*std::abs(turnt2::clamp(in.look,-145.,145.)-turnt2::clamp(in.body,-145.,145.));
+        m[0][3]+=float(w*p.x);m[1][3]+=float(w*p.y);m[2][3]+=float(w*p.z);
+    }
+    turnt2::rotate(m,axis*w);
+    for (int k=0;k<3;++k) for (int j=0;j<4;++j)
+        if (!std::isfinite(m[k][j])) return;
+    for (int k=0;k<3;++k) for (int j=0;j<4;++j) {
+        c.adjusted[k][j]=m[k][j];node->trafo[k][j]=m[k][j];
+    }
+    c.valid=true;c.identity=node;
+    if (!turnLayer.logged) {
+        turnLayer.logged=true;char msg[160]{};
+        std::snprintf(msg,sizeof(msg),"T2 turn layer active: rate=%.1f weight=%.2f magic=%d",in.leg,w,turnLayer.magic);Log(msg);
+    }
+}
 void __fastcall BlendPelvis(zCModelNodeInst*,void*,zCModel*);
 auto PelvisBlendHook=Union::CreateHook(SIGNATURE_OF(&zCModelNodeInst::CalcBlending),
     &BlendPelvis,Union::HookType::Hook_Detours);
 void __fastcall BlendPelvis(zCModelNodeInst* node,void* edx,zCModel* model) {
     PelvisBlendHook(node,edx,model);
+    ApplyTurnNode(node,model);
     if (!node||!model||!state.enabled||state.saving||changingWorld||shuttingDown||
         !player||model!=player->GetModel()||model->nodeList.GetNumInList()!=34||
         model->nodeList[1]!=node||!Compatible(model)||!ModelHasOwn(model)||
@@ -1438,6 +1614,11 @@ bool FastWade(zCModel* model) {
 void __fastcall AdvanceAnis(zCModel*,void*);
 auto AdvanceAnisHook=Union::CreateHook(SIGNATURE_OF(&zCModel::AdvanceAnis),&AdvanceAnis,Union::HookType::Hook_Detours);
 void __fastcall AdvanceAnis(zCModel* model,void* edx) {
+    struct TurnScope {
+        zCModel* m; bool hero;
+        explicit TurnScope(zCModel* p):m(p),hero(p&&player&&p==player->GetModel()) {if (hero) BeginTurn(m);}
+        ~TurnScope(){if (hero) EndTurn(m);}
+    } turnScope(model);
     if (model && player && model==player->GetModel()) {
         // C5 gets first priority. M2 is an independent native automatic
         // successor and is armed only immediately before AdvanceAnis.
