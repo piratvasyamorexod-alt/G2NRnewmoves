@@ -1,7 +1,7 @@
 name: Build G2NRSprint
 on:
   push:
-    branches: [main]
+    branches: [main, feat/highclimb-c3]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -17,6 +17,7 @@ jobs:
       - run: python tools/package.py --check
       - run: g++ -std=c++17 -Wall -Wextra -Werror tests/state.cpp -o /tmp/sprint-state && /tmp/sprint-state
       - run: g++ -std=c++17 -Wall -Wextra -Werror tests/save_filter.cpp -o /tmp/sprint-save-filter && /tmp/sprint-save-filter
+      - run: g++ -std=c++17 -Wall -Wextra -Werror tests/climb_slots.cpp -o /tmp/sprint-climb-slots && /tmp/sprint-climb-slots
   windows:
     needs: verify
     runs-on: windows-2022

@@ -1,6 +1,7 @@
 #pragma once
 #include "sprint_state.hpp"
 #include "save_filter.hpp"
+#include "climb_slots.hpp"
 #include <cstring>
 #include <array>
 #include <climits>
@@ -26,8 +27,8 @@ constexpr char MagFallOverlay[]="G2NR_SPRINT_MFALL.MDS";
 // ZenGin caches references to animation prototypes beyond active channels.
 // Keep one reference per exact owned prototype (and its root) until process
 // exit. Native Load is filename-cached, so this is deliberately bounded.
-constexpr std::array<const char*,6> OwnedNames={"G2NR_SPRINT","G2NR_SPRINT_LAND","G2NR_SPRINT_ALAND",
-    "G2NR_SPRINT_FALL","G2NR_SPRINT_MFALL","G2NR_SPRINT_WADE"};
+constexpr std::array<const char*,7> OwnedNames={"G2NR_SPRINT","G2NR_SPRINT_LAND","G2NR_SPRINT_ALAND",
+    "G2NR_SPRINT_FALL","G2NR_SPRINT_MFALL","G2NR_SPRINT_WADE","G2NR_SPRINT_CLIMB"};
 zCModelPrototype* pinnedRoot=nullptr;
 std::array<zCModelPrototype*,OwnedNames.size()> pinnedProtos{};
 bool pinRejected=false;
@@ -56,7 +57,7 @@ void Log(const char* line) {
         file.open(path,std::ios::app);
     }
     if (!file) { file.clear(); file.open("G2NRSprint.log",std::ios::app); }
-    if (file) file << "[G2NRSprint 0.4.13] " << line << '\n';
+    if (file) file << "[G2NRSprint 0.4.14] " << line << '\n';
 }
 bool Focus() {
     HWND window=GetForegroundWindow();
@@ -106,6 +107,8 @@ bool WadeBusy(zCModel*);
 bool WadeNativeBusy(zCModel*);
 const zCModelAni* ProtoAni(const zCModelPrototype*,const char*);
 bool ActiveByName(zCModel*,const char*);
+bool ClimbBusy(zCModel*);
+void AfterClimbAdvance(zCModel*);
 bool ForwardHeld();
 bool RootAllowed(zCModel* model) {
     if (!model || model->modelProtoList.GetNumInList()<1) return false;
@@ -262,7 +265,7 @@ LandVariant DetectLandingVariant(zCModel* model) {
     bool acro=false;
     for (int i=1;i<model->modelProtoList.GetNumInList();++i) {
         auto* proto=model->modelProtoList[i];
-        if (!proto || OwnPrototype(proto) || LandingPrototype(proto)) continue;
+        if (!proto || OwnPrototype(proto) || LandingPrototype(proto) || NamedPrototype(proto,"G2NR_SPRINT_CLIMB")) continue;
         if (NamedPrototype(proto,"HUMANS_ACROBATIC")) {
             if (!NativeFrames(proto,"S_JUMP",1) || !NativeFrames(proto,"T_JUMP_2_RUNL",16)
                 || !NativeFrames(proto,"T_FALLDN_2_RUNL",24)) return LandVariant::None;
@@ -337,7 +340,7 @@ bool ConflictingRunOverlay(zCModel* model) {
     // Leave another active run override (speed potion, injured gait or other sprint mod) alone.
     for (int i=1;i<model->modelProtoList.GetNumInList();++i) {
         auto* proto=model->modelProtoList[i];
-        if (!proto || OwnPrototype(proto) || LandingPrototype(proto)) continue;
+        if (!proto || OwnPrototype(proto) || LandingPrototype(proto) || NamedPrototype(proto,"G2NR_SPRINT_CLIMB")) continue;
         for (int j=0;j<proto->protoAnis.GetNumInList();++j) {
             const auto* ani=proto->protoAnis[j];
             if (ani && (Eq(ani->aniName,"S_RUNL") || Eq(ani->aniName,"T_RUN_2_RUNL")
@@ -374,6 +377,79 @@ bool MovementSafe() {
         || ai->aboveFloor>50.0f) return false;
     return body==BS_STAND || body==BS_RUN || body==BS_SPRINT;
 }
+// C3 is loaded at a neutral grounded boundary and retained exactly like the
+// other owned overlays. Its two slots correspond to EXISTING engine IDs.
+// A null slot is native's normal lookup fallthrough to lower prototypes.
+// Never alter the base prototype, its reverse alias, or any other NPC.
+struct ClimbBinding {
+    zCModelPrototype* proto=nullptr;
+    zCModelAni* pull=nullptr;
+    zCModelAni* exit=nullptr;
+    int pullID=-1,exitID=-1;
+    bool failed=false,loggedExit=false;
+} climb;
+constexpr char ClimbOverlay[]="G2NR_SPRINT_CLIMB.MDS";
+constexpr char ClimbProto[]="G2NR_SPRINT_CLIMB";
+bool ClimbPresent(zCModel* model) {
+    if (!model || !climb.proto) return false;
+    for (int i=1;i<model->modelProtoList.GetNumInList();++i)
+        if (model->modelProtoList[i]==climb.proto) return true;
+    return false;
+}
+bool ClimbBusy(zCModel* model) {
+    return ClimbPresent(model) && ((climb.pull && model->IsAniActive(climb.pull))
+        || (climb.exit && model->IsAniActive(climb.exit)));
+}
+bool ClimbSlot(int id,zCModelAni* ani,bool visible) {
+    if (!climb.proto || !ani || id<0 || id>=climb.proto->protoAnis.GetNumInList()) return false;
+    return G2NRSprint::SetOwnedSlot(climb.proto->protoAnis[id],ani,visible);
+}
+void RestoreClimbSlots() {
+    if (climb.proto) {
+        if (!ClimbSlot(climb.pullID,climb.pull,true) || !ClimbSlot(climb.exitID,climb.exit,true)) climb.failed=true;
+    }
+}
+void RemoveClimb() {
+    if (!player || !player->GetHomeWorld()) return;
+    if (ClimbPresent(player->GetModel()) || HasOverlay(*player,ClimbOverlay)) {
+        // Restore the owned table before native removal; lifetime pin remains.
+        RestoreClimbSlots(); RemoveOwned(ClimbOverlay);
+    }
+}
+void SyncClimb(zCModel* model) {
+    if (!model || !player || climb.failed || !state.enabled || !MovementSafe()
+        || player->GetWeaponMode()!=NPC_WEAPON_NONE || !Compatible(model)
+        || !ModelHasOwn(model) || ClimbPresent(model) || HasOverlay(*player,ClimbOverlay)
+        || OwnMotionActive(model,false) || LandingActive(model) || WadeBusy(model) || WadeNativeBusy(model)) return;
+    auto* root=model->modelProtoList[0];
+    auto* native=ProtoAni(root,"T_HANG_2_STAND");
+    if (!NativeFrames(root,"T_HANG_2_STAND",26) || !NativeFrames(root,"S_HANG",1)
+        || !native->aniFlags.flagFly || !native->aniFlags.flagVobPos) return;
+    if (model->GetAniFromAniID(native->aniID)!=native || ConflictingRunOverlay(model)) return;
+    RestoreClimbSlots();
+    if (climb.failed) return;
+    if (!ApplyOwned(ClimbOverlay)) { climb.failed=true; RemoveClimb(); Log("C3 preload failed; native climb retained");return; }
+    model=player->GetModel();zCModelPrototype* owned=nullptr;
+    for (int i=1;i<model->modelProtoList.GetNumInList();++i)
+        if (NamedPrototype(model->modelProtoList[i],ClimbProto)) owned=model->modelProtoList[i];
+    if (!owned || (climb.proto && climb.proto!=owned)) {climb.failed=true;RemoveClimb();return;}
+    auto* pull=const_cast<zCModelAni*>(ProtoAni(owned,"T_HANG_2_STAND"));
+    auto* exit=const_cast<zCModelAni*>(ProtoAni(owned,"T_RUN_2_RUNL"));
+    if (!pull || !exit || pull->aniID!=native->aniID || pull->numFrames!=62 || exit->numFrames!=30
+        || !pull->aniFlags.flagFly || exit->aniFlags.flagFly || !pull->aniFlags.flagVobPos || !exit->aniFlags.flagVobPos
+        || std::fabs(pull->fpsRate-50.f)>.01f || std::fabs(exit->fpsRate-50.f)>.01f
+        || !Eq(exit->nextAniName,"S_RUNL") || pull->aniID<0 || exit->aniID<0
+        || pull->aniID>=owned->protoAnis.GetNumInList() || exit->aniID>=owned->protoAnis.GetNumInList()
+        || owned->protoAnis[pull->aniID]!=pull || owned->protoAnis[exit->aniID]!=exit) {
+        climb.failed=true;RemoveOwned(ClimbOverlay);Log("C3 asset validation failed; native climb retained");return;
+    }
+    climb.proto=owned;climb.pull=pull;climb.exit=exit;climb.pullID=pull->aniID;climb.exitID=exit->aniID;
+    if (!ClimbSlot(climb.pullID,pull,false) || !ClimbSlot(climb.exitID,exit,false)) {
+        climb.failed=true;RemoveClimb();return;
+    }
+    Log("C3 native-ID overlay prepared; native lookup retained");
+}
+
 // Dedicated forward-waterwalk overlay kept across the whole Y session.
 // Applying/removing model overlays stops every ordinary animation channel,
 // so never add/remove repeatedly at a water boundary or during an active
@@ -416,7 +492,7 @@ bool WadeBoundary(zCModel* model) {
     const bool neutralAction=action==ANI_ACTION_STAND || action==ANI_ACTION_WALK
         || action==ANI_ACTION_SNEAK || action==ANI_ACTION_RUN || action==ANI_ACTION_WATERWALK;
     if (!neutralBody || !neutralAction) return false;
-    return !LandingActive(model) && !OwnMotionActive(model,false) && !WadeBusy(model) && !WadeNativeBusy(model);
+    return !ClimbBusy(model) && !LandingActive(model) && !OwnMotionActive(model,false) && !WadeBusy(model) && !WadeNativeBusy(model);
 }
 bool DetectWadeVariantUncached(zCModel* model) {
     if (!Compatible(model)) return false;
@@ -477,6 +553,7 @@ void Remove() {
     // Never dereference a remembered hero or model after a world transition.
     // Only the exact overlay we own is removed. Native NPC method maintains ani controller IDs.
     if (!player || !player->GetHomeWorld()) return;
+    RemoveClimb();
     RemoveLanding();
     if (OwnOverlay(*player) || ModelHasOwn(player->GetModel())) {
         if (RemoveOwned(Overlay)) Log("overlay removed");
@@ -485,7 +562,7 @@ void Remove() {
 void RemoveWhenGrounded(const char* reason) {
     if (!player) return;
     auto* model=player->GetModel();
-    if (LandingActive(model) || BrakingActive(model) || WadeBusy(model) || WadeNativeBusy(model)) return;
+    if (ClimbBusy(model) || LandingActive(model) || BrakingActive(model) || WadeBusy(model) || WadeNativeBusy(model)) return;
     const auto* ai=player->GetAnictrl();
     const int body=player->GetBodyState() & BS_ONLY_STATE;
     if (ai && (body==BS_JUMP || body==BS_FALL ||
@@ -689,6 +766,8 @@ void Tick() {
     const bool down=(GetAsyncKeyState('Y') & 0x8000)!=0 || (zinput && zinput->KeyPressed(KEY_Y));
     state.release(down);
     if (!Context()) {disabledBrakeSince=0;disabledBrakeModel=nullptr;return;} // do not churn overlays because of focus, pause, dialogue or an inventory
+    if (ClimbBusy(player->GetModel())) return;
+    AfterClimbAdvance(player->GetModel());
     SyncWade();
     auto* model=player->GetModel();
     if (!state.enabled || state.saving) {
@@ -712,14 +791,14 @@ void Tick() {
         return;
     }
     if (ConflictingRunOverlay(model)) { RemoveWhenGrounded("conflicting animation overlay"); return; }
-    if (OwnOverlay(*player) && ModelHasOwn(model)) { SyncLanding(model); SyncFall(player->GetModel()); return; }
+    if (OwnOverlay(*player) && ModelHasOwn(model)) { SyncLanding(model); SyncFall(player->GetModel()); SyncClimb(player->GetModel()); return; }
     RemoveLanding();
     if (OwnOverlay(*player)) RemoveOwned(Overlay);
     const bool applied=ApplyOwned(Overlay);
     if (!applied || !OwnOverlay(*player) || !ModelHasOwn(player->GetModel())) {
         state.enabled=false;
         Remove(); Log("overlay application failed; sprint disabled");
-    } else { Log("overlay applied"); SyncLanding(player->GetModel()); SyncFall(player->GetModel()); }
+    } else { Log("overlay applied"); SyncLanding(player->GetModel()); SyncFall(player->GetModel()); SyncClimb(player->GetModel()); }
 }
 int __fastcall HandleY(oCGame*,void*,int);
 auto KeyHook=Union::CreateHook(SIGNATURE_OF(&oCGame::HandleEvent),&HandleY,Union::HookType::Hook_Detours);
@@ -760,6 +839,73 @@ bool ForwardHeld() {
     }
     return false;
 }
+// The two calls at 0x6954C7 and 0x699894 start the native high pull via
+// oCAniCtrl_Human::StartAni( t_hang_2_stand, _s_walk ). Keep the original
+// continuation unless a confirmed C3 pull reaches its last frames with W held.
+int __fastcall StartClimb(oCAniCtrl_Human*,void*,int,int);
+auto ClimbStartHook=Union::CreateHook(SIGNATURE_OF(&oCAniCtrl_Human::StartAni),&StartClimb,Union::HookType::Hook_Detours);
+bool CanContinueClimb(oCAniCtrl_Human* ai,zCModel* model) {
+    return ai && model && player && ai==player->GetAnictrl() && ai->model==model && ai->vob==player
+        && ClimbPresent(model) && Compatible(model) && state.enabled && !climb.failed && Context()
+        && ForwardHeld() && ai->waterLevel==0 && player->GetWeaponMode()==NPC_WEAPON_NONE
+        && !player->GetLeftHand() && !player->GetRightHand() && !player->GetInteractMob() && !player->interactItem
+        && !(player->GetBodyState()&BS_MOD_ACTIVE) && OwnOverlay(*player) && ModelHasOwn(model);
+}
+int __fastcall StartClimb(oCAniCtrl_Human* ai,void* edx,int id,int next) {
+    auto* model=ai?ai->model:nullptr;
+    if (!player || !ai || ai!=player->GetAnictrl() || !ClimbPresent(model) || id!=climb.pullID)
+        return ClimbStartHook(ai,edx,id,next);
+    if (model->IsAniActive(climb.pull)) return 1;
+    if (!model->IsAniActive(climb.exit)) AfterClimbAdvance(model);
+    if (!CanContinueClimb(ai,model) || next!=ai->_s_walk || !ai->GetFoundLedge()
+        || !ActiveByName(model,"S_HANG") || model->IsAniActive(climb.exit)
+        || model->GetAniFromAniID(id)!=ProtoAni(model->modelProtoList[0],"T_HANG_2_STAND"))
+        return ClimbStartHook(ai,edx,id,next);
+    if (!ClimbSlot(climb.pullID,climb.pull,true) || model->GetAniFromAniID(id)!=climb.pull) {ClimbSlot(climb.pullID,climb.pull,false);climb.failed=true;return ClimbStartHook(ai,edx,id,next);}
+    climb.loggedExit=false;
+    const int result=ClimbStartHook(ai,edx,id,next);
+    if (model->IsAniActive(climb.pull)) Log("C3 high pull started; native ledge correction active");
+    else {ClimbSlot(climb.pullID,climb.pull,false);Log("C3 high pull not started; native fallback");if (!result) return ClimbStartHook(ai,edx,id,next);}
+    return result;
+}
+void BeforeClimbAdvance(zCModel* model) {
+    if (!player || model!=player->GetModel() || !ClimbPresent(model)) return;
+    auto* ai=player->GetAnictrl();
+    auto* active=model->GetActiveAni(climb.pull);
+    auto* running=model->GetActiveAni(climb.exit);
+    if (active && !active->isFadingOut) {
+        // Both candidate clips share the root/pose at C3 frame 61. The
+        // end transition itself is still native; no extra root delta in MF.
+        const bool ready=active->actFrame>=53.f && CanContinueClimb(ai,model)
+            && ai->GetFoundLedge() && ai->CheckEnoughSpaceMoveForward(1);
+        if (ready && ClimbSlot(climb.exitID,climb.exit,true) && model->GetAniFromAniID(climb.exitID)==climb.exit) {
+            active->nextAniOverride=climb.exit;
+            active->blendOutOverride=zMDL_ANI_BLEND_OUT_ZERO;
+        } else {
+            if (active->nextAniOverride==climb.exit) {active->nextAniOverride=nullptr;active->blendOutOverride=climb.pull->blendOutSpeed;}
+            if (!running) ClimbSlot(climb.exitID,climb.exit,false);
+        }
+    }
+    if (running && running->nextAni && Eq(running->nextAni->aniName,"S_RUNL")) {
+        // Resolve the exact currently active R1, not the root's vanilla loop.
+        const int runID=model->GetAniIDFromAniName(zSTRING("S_RUNL"));
+        if (runID>=0) {
+            auto* run=model->GetAniFromAniID(runID);
+            if (run && run->numFrames==33 && std::fabs(run->fpsRate-50.f)<.01f) running->nextAni=run;
+        }
+    }
+}
+void AfterClimbAdvance(zCModel* model) {
+    if (!player || model!=player->GetModel() || !ClimbPresent(model)) return;
+    const bool pull=model->IsAniActive(climb.pull),exit=model->IsAniActive(climb.exit);
+    if (!pull) ClimbSlot(climb.pullID,climb.pull,false);
+    if (exit && !climb.loggedExit) {climb.loggedExit=true;Log("C3 ground exit started; native M. collision");}
+    if (!pull && !exit) {
+        ClimbSlot(climb.exitID,climb.exit,false);
+        if (climb.loggedExit) {climb.loggedExit=false;Log("C3 ground exit ended");}
+    }
+}
+
 zCModelAni* MovingFall(zCAIPlayer* ai,zCModelAni* native) {
     if (!state.enabled || state.saving || !native || !Eq(native->aniName,"T_FALLDN_2_STAND")
         || !player || ai!=player->GetAnictrl() || ai->vob!=player || !Context() || !ForwardHeld()
@@ -865,6 +1011,10 @@ bool FastWade(zCModel* model) {
 void __fastcall AdvanceAnis(zCModel*,void*);
 auto AdvanceAnisHook=Union::CreateHook(SIGNATURE_OF(&zCModel::AdvanceAnis),&AdvanceAnis,Union::HookType::Hook_Detours);
 void __fastcall AdvanceAnis(zCModel* model,void* edx) {
+    if (model && player && model==player->GetModel() && ClimbPresent(model)) {
+        if (ClimbBusy(model)) { BeforeClimbAdvance(model); AdvanceAnisHook(model,edx); AfterClimbAdvance(model); return; }
+        AfterClimbAdvance(model);
+    }
     if (!model || !std::isfinite(model->timeScale)
         || model->timeScale<=0.f) { AdvanceAnisHook(model,edx); return; }
     const float multiplier=FastSurfaceSwim(model)?1.4f:FastWade(model)?1.65f:1.f;

@@ -1,5 +1,5 @@
 {
-  "version": "0.4.13",
+  "version": "0.4.14",
   "entries": [
     {
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT-S_MAGRUNL.MAN",
@@ -174,6 +174,34 @@
       "file": "G2NR_SPRINT_WADE.MSB",
       "size": 473,
       "sha256": "45ef40348f5032fa79a56173fdfa7c36b19b0c31ee79bd5bbb121d1d5dddc452",
+      "attributes": 32
+    },
+    {
+      "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_CLIMB-T_HANG_2_STAND.MAN",
+      "file": "G2NR_SPRINT_CLIMB-T_HANG_2_STAND.MAN",
+      "size": 25656,
+      "sha256": "6adeded82033a79c6e37a439c4db70b2985802d4be25d230add10ea50246cd9b",
+      "attributes": 32
+    },
+    {
+      "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_CLIMB-T_RUN_2_RUNL.MAN",
+      "file": "G2NR_SPRINT_CLIMB-T_RUN_2_RUNL.MAN",
+      "size": 12610,
+      "sha256": "7cb1793a55bf90abdc8226c79f5f2e28aa914bd0f1b338a33d783650d5f5de2a",
+      "attributes": 32
+    },
+    {
+      "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_CLIMB.MDH",
+      "file": "G2NR_SPRINT_CLIMB.MDH",
+      "size": 2861,
+      "sha256": "d85be6b4415c0c277817d42dfab66127aaba166caba6fe1b10c46cb36b555a72",
+      "attributes": 32
+    },
+    {
+      "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_CLIMB.MSB",
+      "file": "G2NR_SPRINT_CLIMB.MSB",
+      "size": 413,
+      "sha256": "1c5d36f5534e07fb1ac46397116b418a578ee91d92e68ec5043251feda52ec91",
       "attributes": 32
     }
   ]
