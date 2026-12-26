@@ -894,15 +894,15 @@ void BeforeClimbAdvance(zCModel* model) {
         // end transition itself is still native; no extra root delta in MF.
         const bool can=CanContinueClimb(ai,model);
         const bool ledge=can&&ai->GetFoundLedge();
-        const bool near=active->actFrame>=53.f;
-        const bool space=near&&ledge&&ai->CheckEnoughSpaceMoveForward(1);
+        const bool nearTerminal=active->actFrame>=53.f;
+        const bool space=nearTerminal&&ledge&&ai->CheckEnoughSpaceMoveForward(1);
         const float delta=ztimer?ztimer->frameTimeFloatSecs*climb.pull->fpsRate:0.f;
         // LerpFeetToTarget (0x6B3957..0x6B396D) explicitly clears the
         // found ledge after the final correction. This is completion, not
         // cancellation. Retain the last checked permission only at this
         // same active pull's terminal frame, while W/context remain valid.
         const bool ready=climb.exitGate.update(active->actFrame,climb.pull->numFrames-1.f,delta,can,ledge,space);
-        if (near) {
+        if (nearTerminal) {
             const int bits=(can?1:0)|(ledge?2:0)|(space?4:0)|(ready?8:0);
             if (bits!=climb.lastDecision) {
                 climb.lastDecision=bits;char msg[220]{};
