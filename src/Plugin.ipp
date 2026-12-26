@@ -28,8 +28,8 @@ constexpr char MagFallOverlay[]="G2NR_SPRINT_MFALL.MDS";
 // ZenGin caches references to animation prototypes beyond active channels.
 // Keep one reference per exact owned prototype (and its root) until process
 // exit. Native Load is filename-cached, so this is deliberately bounded.
-constexpr std::array<const char*,8> OwnedNames={"G2NR_SPRINT","G2NR_SPRINT_LAND","G2NR_SPRINT_ALAND",
-    "G2NR_SPRINT_FALL","G2NR_SPRINT_MFALL","G2NR_SPRINT_WADE","G2NR_SPRINT_CLIMB","G2NR_SPRINT_MCLIMB"};
+constexpr std::array<const char*,9> OwnedNames={"G2NR_SPRINT","G2NR_SPRINT_LAND","G2NR_SPRINT_ALAND",
+    "G2NR_SPRINT_FALL","G2NR_SPRINT_MFALL","G2NR_SPRINT_WADE","G2NR_SPRINT_CLIMB","G2NR_SPRINT_MCLIMB","G2NR_SPRINT_LCLIMB"};
 zCModelPrototype* pinnedRoot=nullptr;
 std::array<zCModelPrototype*,OwnedNames.size()> pinnedProtos{};
 bool pinRejected=false;
@@ -58,7 +58,7 @@ void Log(const char* line) {
         file.open(path,std::ios::app);
     }
     if (!file) { file.clear(); file.open("G2NRSprint.log",std::ios::app); }
-    if (file) file << "[G2NRSprint 0.4.18] " << line << '\n';
+    if (file) file << "[G2NRSprint 0.4.19] " << line << '\n';
 }
 bool Focus() {
     HWND window=GetForegroundWindow();
@@ -266,7 +266,7 @@ LandVariant DetectLandingVariant(zCModel* model) {
     bool acro=false;
     for (int i=1;i<model->modelProtoList.GetNumInList();++i) {
         auto* proto=model->modelProtoList[i];
-        if (!proto || OwnPrototype(proto) || LandingPrototype(proto) || NamedPrototype(proto,"G2NR_SPRINT_CLIMB") || NamedPrototype(proto,"G2NR_SPRINT_MCLIMB")) continue;
+        if (!proto || OwnPrototype(proto) || LandingPrototype(proto) || NamedPrototype(proto,"G2NR_SPRINT_CLIMB") || NamedPrototype(proto,"G2NR_SPRINT_MCLIMB") || NamedPrototype(proto,"G2NR_SPRINT_LCLIMB")) continue;
         if (NamedPrototype(proto,"HUMANS_ACROBATIC")) {
             if (!NativeFrames(proto,"S_JUMP",1) || !NativeFrames(proto,"T_JUMP_2_RUNL",16)
                 || !NativeFrames(proto,"T_FALLDN_2_RUNL",24)) return LandVariant::None;
@@ -341,7 +341,7 @@ bool ConflictingRunOverlay(zCModel* model) {
     // Leave another active run override (speed potion, injured gait or other sprint mod) alone.
     for (int i=1;i<model->modelProtoList.GetNumInList();++i) {
         auto* proto=model->modelProtoList[i];
-        if (!proto || OwnPrototype(proto) || LandingPrototype(proto) || NamedPrototype(proto,"G2NR_SPRINT_CLIMB") || NamedPrototype(proto,"G2NR_SPRINT_MCLIMB")) continue;
+        if (!proto || OwnPrototype(proto) || LandingPrototype(proto) || NamedPrototype(proto,"G2NR_SPRINT_CLIMB") || NamedPrototype(proto,"G2NR_SPRINT_MCLIMB") || NamedPrototype(proto,"G2NR_SPRINT_LCLIMB")) continue;
         for (int j=0;j<proto->protoAnis.GetNumInList();++j) {
             const auto* ani=proto->protoAnis[j];
             if (ani && (Eq(ani->aniName,"S_RUNL") || Eq(ani->aniName,"T_RUN_2_RUNL")
@@ -480,7 +480,8 @@ bool MidPresent(zCModel* model) {
 bool MidBusy(zCModel* model) {
     return MidPresent(model) && (midArmed || model->IsAniActive(mid.pull) || model->IsAniActive(mid.exit));
 }
-bool ClimbBusy(zCModel* model) { return HighClimbBusy(model)||MidBusy(model); }
+bool LowBusy(zCModel* model);
+bool ClimbBusy(zCModel* model) { return HighClimbBusy(model)||MidBusy(model)||LowBusy(model); }
 bool MidSlot(int id,zCModelAni* ani,bool visible) {
     if (!mid.proto || !ani || id<0 || id>=mid.proto->protoAnis.GetNumInList()) return false;
     return G2NRSprint::SetOwnedSlot(mid.proto->protoAnis[id],ani,visible);
@@ -536,6 +537,87 @@ void SyncMidClimb(zCModel* model) {
         mid.failed=true;RemoveMidClimb();return;
     }
     Log("M2 native-ID overlay prepared; native lookup retained");
+}
+
+// L2 uses a third independent pinned overlay; the pull and exit slots
+// stay hidden until the actual native low precursor and collision gate.
+// Existing IDs only, and the 0.32 s native low root travel is unchanged.
+ClimbBinding low;
+constexpr char LowOverlay[]="G2NR_SPRINT_LCLIMB.MDS";
+constexpr char LowProto[]="G2NR_SPRINT_LCLIMB";
+constexpr char LowPull[]="T_JUMPUPLOW_2_STAND";
+bool lowArmed=false,lowLoggedPull=false;
+bool LowPresent(zCModel* model) {
+    if (!model || !low.proto) return false;
+    for (int i=1;i<model->modelProtoList.GetNumInList();++i)
+        if (model->modelProtoList[i]==low.proto) return true;
+    return false;
+}
+bool LowBusy(zCModel* model) {
+    return LowPresent(model) && (lowArmed || model->IsAniActive(low.pull) || model->IsAniActive(low.exit));
+}
+bool LowSlot(int id,zCModelAni* ani,bool visible) {
+    if (!low.proto || !ani || id<0 || id>=low.proto->protoAnis.GetNumInList()) return false;
+    return G2NRSprint::SetOwnedSlot(low.proto->protoAnis[id],ani,visible);
+}
+void RestoreLowSlots() {
+    if (low.proto && (!LowSlot(low.pullID,low.pull,true) || !LowSlot(low.exitID,low.exit,true))) low.failed=true;
+}
+void RemoveLowClimb() {
+    lowArmed=false;lowLoggedPull=false;low.loggedExit=false;low.lastDecision=-1;low.exitGate.reset();
+    if (!player || !player->GetHomeWorld()) return;
+    if (LowPresent(player->GetModel()) || HasOverlay(*player,LowOverlay)) {
+        RestoreLowSlots();RemoveOwned(LowOverlay);
+    }
+}
+void SyncLowClimb(zCModel* model) {
+    if (!model || !player || low.failed || !state.enabled || !MovementSafe()
+        || player->GetWeaponMode()!=NPC_WEAPON_NONE || !Compatible(model)
+        || !ModelHasOwn(model) || LowPresent(model) || HasOverlay(*player,LowOverlay)
+        || ClimbBusy(model) || OwnMotionActive(model,false) || LandingActive(model)
+        || WadeBusy(model) || WadeNativeBusy(model)) return;
+    auto* root=model->modelProtoList[0];
+    const auto* native=ProtoAni(root,LowPull);
+    const auto* nativeExit=ProtoAni(root,"T_RUN_2_RUNL");
+    const auto* precursor=ProtoAni(root,"S_JUMPUPLOW");
+    const auto* entry=ProtoAni(root,"T_STAND_2_JUMPUPLOW");
+    const auto* left=ProtoAni(root,"T_RUNL_2_JUMPUPLOW");
+    const auto* right=ProtoAni(root,"T_RUNR_2_JUMPUPLOW");
+    const bool nativeOK=NativeFrames(root,LowPull,9) && NativeFrames(root,"S_JUMPUPLOW",6)
+        && NativeFrames(root,"T_STAND_2_JUMPUPLOW",4)
+        && native && nativeExit && native->aniFlags.flagFly && native->aniFlags.flagVobPos
+        && precursor && Eq(precursor->nextAniName,LowPull) && precursor->aniFlags.flagFly && precursor->aniFlags.flagVobPos
+        && entry && Eq(entry->nextAniName,"S_JUMPUPLOW") && left && right
+        && Eq(left->nextAniName,LowPull) && Eq(right->nextAniName,LowPull);
+    const bool lookupOK=native && model->GetAniFromAniID(native->aniID)==native && !ConflictingRunOverlay(model);
+    if (!nativeOK || !lookupOK) {
+        if (!low.loggedNativeMismatch) {
+            low.loggedNativeMismatch=true;Log("L2 preload skipped: incompatible native low climb graph");
+        }
+        return;
+    }
+    RestoreLowSlots();
+    if (low.failed) return;
+    if (!ApplyOwned(LowOverlay)) {low.failed=true;RemoveLowClimb();Log("L2 preload failed; native low climb retained");return;}
+    model=player->GetModel();zCModelPrototype* owned=nullptr;
+    for (int i=1;i<model->modelProtoList.GetNumInList();++i)
+        if (NamedPrototype(model->modelProtoList[i],LowProto)) owned=model->modelProtoList[i];
+    if (!owned || (low.proto && low.proto!=owned)) {low.failed=true;RemoveLowClimb();return;}
+    auto* pull=const_cast<zCModelAni*>(ProtoAni(owned,LowPull));
+    auto* exit=const_cast<zCModelAni*>(ProtoAni(owned,"T_RUN_2_RUNL"));
+    if (!pull || !exit || pull->aniID!=native->aniID || exit->aniID!=nativeExit->aniID || pull->numFrames!=17 || exit->numFrames!=18
+        || !pull->aniFlags.flagFly || exit->aniFlags.flagFly || !pull->aniFlags.flagVobPos || !exit->aniFlags.flagVobPos
+        || std::fabs(pull->fpsRate-50.f)>.01f || std::fabs(exit->fpsRate-50.f)>.01f
+        || !Eq(exit->nextAniName,"S_RUNL") || pull->aniID<0 || exit->aniID<0
+        || pull->aniID>=owned->protoAnis.GetNumInList() || exit->aniID>=owned->protoAnis.GetNumInList()
+        || owned->protoAnis[pull->aniID]!=pull || owned->protoAnis[exit->aniID]!=exit) {
+        low.failed=true;RemoveOwned(LowOverlay);Log("L2 asset validation failed; native low climb retained");return;
+    }
+    low.proto=owned;low.pull=pull;low.exit=exit;low.pullID=pull->aniID;low.exitID=exit->aniID;
+    if (!LowSlot(low.pullID,pull,false) || !LowSlot(low.exitID,exit,false)) {
+        low.failed=true;RemoveLowClimb();return;
+    }
+    Log("L2 native-ID overlay prepared; native lookup retained");
 }
 
 // Dedicated forward-waterwalk overlay kept across the whole Y session.
@@ -641,6 +723,7 @@ void Remove() {
     // Never dereference a remembered hero or model after a world transition.
     // Only the exact overlay we own is removed. Native NPC method maintains ani controller IDs.
     if (!player || !player->GetHomeWorld()) return;
+    RemoveLowClimb();
     RemoveMidClimb();
     RemoveClimb();
     RemoveLanding();
@@ -880,14 +963,14 @@ void Tick() {
         return;
     }
     if (ConflictingRunOverlay(model)) { RemoveWhenGrounded("conflicting animation overlay"); return; }
-    if (OwnOverlay(*player) && ModelHasOwn(model)) { SyncLanding(model); SyncFall(player->GetModel()); SyncClimb(player->GetModel()); SyncMidClimb(player->GetModel()); return; }
+    if (OwnOverlay(*player) && ModelHasOwn(model)) { SyncLanding(model); SyncFall(player->GetModel()); SyncClimb(player->GetModel()); SyncMidClimb(player->GetModel()); SyncLowClimb(player->GetModel()); return; }
     RemoveLanding();
     if (OwnOverlay(*player)) RemoveOwned(Overlay);
     const bool applied=ApplyOwned(Overlay);
     if (!applied || !OwnOverlay(*player) || !ModelHasOwn(player->GetModel())) {
         state.enabled=false;
         Remove(); Log("overlay application failed; sprint disabled");
-    } else { Log("overlay applied"); SyncLanding(player->GetModel()); SyncFall(player->GetModel()); SyncClimb(player->GetModel()); SyncMidClimb(player->GetModel()); }
+    } else { Log("overlay applied"); SyncLanding(player->GetModel()); SyncFall(player->GetModel()); SyncClimb(player->GetModel()); SyncMidClimb(player->GetModel()); SyncLowClimb(player->GetModel()); }
 }
 int __fastcall HandleY(oCGame*,void*,int);
 auto KeyHook=Union::CreateHook(SIGNATURE_OF(&oCGame::HandleEvent),&HandleY,Union::HookType::Hook_Detours);
@@ -936,6 +1019,7 @@ auto ClimbStartHook=Union::CreateHook(SIGNATURE_OF(&oCAniCtrl_Human::StartAni),&
 bool CanContinueClimb(oCAniCtrl_Human* ai,zCModel* model) {
     return ai && model && player && ai==player->GetAnictrl() && ai->model==model && ai->vob==player
         && ClimbPresent(model) && Compatible(model) && state.enabled && !climb.failed && Context()
+        && !LowBusy(model)
         && ForwardHeld() && ai->waterLevel==0 && player->GetWeaponMode()==NPC_WEAPON_NONE
         && !player->GetLeftHand() && !player->GetRightHand() && !player->GetInteractMob() && !player->interactItem
         && !(player->GetBodyState()&BS_MOD_ACTIVE) && OwnOverlay(*player) && ModelHasOwn(model);
@@ -1021,7 +1105,7 @@ void AfterClimbAdvance(zCModel* model) {
 bool CanContinueMid(oCAniCtrl_Human* ai,zCModel* model) {
     return ai && model && player && ai==player->GetAnictrl() && ai->model==model && ai->vob==player
         && MidPresent(model) && Compatible(model) && state.enabled && !mid.failed && Context()
-        && !HighClimbBusy(model) && ForwardHeld() && ai->waterLevel==0
+        && !HighClimbBusy(model) && !LowBusy(model) && ForwardHeld() && ai->waterLevel==0
         && ai->t_jumpupmid_2_stand==mid.pullID && player->GetWeaponMode()==NPC_WEAPON_NONE
         && !player->GetLeftHand() && !player->GetRightHand() && !player->GetInteractMob() && !player->interactItem
         && !(player->GetBodyState()&BS_MOD_ACTIVE) && OwnOverlay(*player) && ModelHasOwn(model);
@@ -1128,6 +1212,123 @@ void AfterMidAdvance(zCModel* model) {
         if (midLoggedPull) {
             midLoggedPull=false;mid.lastDecision=-1;auto* ai=player->GetAnictrl();auto* active=ai?ai->GetLayerAni(1):nullptr;
             char msg[180]{};std::snprintf(msg,sizeof(msg),"M2 post-transition: layer1=%s frame=%.2f body=%d floor=%.2f",active&&active->protoAni?active->protoAni->aniName.ToChar():"none",active?active->actFrame:-1.f,player->GetBodyState()&BS_ONLY_STATE,ai?ai->aboveFloor:-999.f);Log(msg);
+        }
+    }
+}
+
+// CheckSpecialStates 0x6B4D34–0x6B4E8A handles low precursor/pull
+// with native IDs a08/a0c/a10. Preserve native LerpFeetToTarget and
+// nextAni; only set the active instance's scoped successor override.
+bool CanContinueLow(oCAniCtrl_Human* ai,zCModel* model) {
+    return ai && model && player && ai==player->GetAnictrl() && ai->model==model && ai->vob==player
+        && LowPresent(model) && Compatible(model) && state.enabled && !low.failed && Context()
+        && !HighClimbBusy(model) && !MidBusy(model) && ForwardHeld() && ai->waterLevel==0
+        && ai->t_jumpuplow_2_stand==low.pullID && player->GetWeaponMode()==NPC_WEAPON_NONE
+        && !player->GetLeftHand() && !player->GetRightHand() && !player->GetInteractMob() && !player->interactItem
+        && !(player->GetBodyState()&BS_MOD_ACTIVE) && OwnOverlay(*player) && ModelHasOwn(model);
+}
+zCModelAniActive* LowPrecursor(oCAniCtrl_Human* ai,zCModel* model) {
+    if (!ai || !model || model->modelProtoList.GetNumInList()<1) return nullptr;
+    auto* active=ai->GetLayerAni(1);
+    if (!active || !active->protoAni || active->isFadingOut) return nullptr;
+    auto* root=model->modelProtoList[0];
+    for (auto* name : {"S_JUMPUPLOW","T_RUNL_2_JUMPUPLOW","T_RUNR_2_JUMPUPLOW"}) {
+        if (active->protoAni==ProtoAni(root,name)) return active;
+    }
+    return nullptr;
+}
+void CancelLowPreparation(zCModelAniActive* predecessor) {
+    if (predecessor && predecessor->nextAniOverride==low.pull) predecessor->nextAniOverride=nullptr;
+    auto* model=player?player->GetModel():nullptr;
+    if (LowPresent(model)) {
+        auto* root=model->modelProtoList[0];
+        for (auto* name : {"S_JUMPUPLOW","T_RUNL_2_JUMPUPLOW","T_RUNR_2_JUMPUPLOW"}) {
+            auto* proto=const_cast<zCModelAni*>(ProtoAni(root,name));
+            auto* active=proto?model->GetActiveAni(proto):nullptr;
+            if (active && active->nextAniOverride==low.pull) active->nextAniOverride=nullptr;
+        }
+    }
+    if (!LowSlot(low.pullID,low.pull,false)) low.failed=true;
+    lowArmed=false;
+}
+bool BeforeLowAdvance(zCModel* model) {
+    if (!player || model!=player->GetModel() || !LowPresent(model)) return false;
+    auto* ai=player->GetAnictrl();
+    auto* active=model->GetActiveAni(low.pull);
+    auto* running=model->GetActiveAni(low.exit);
+    // Neither clip is active yet. Native S_JUMPUPLOW automatically selects
+    // T_JUMPUPLOW_2_STAND; RUNL/R aliases share the same next clip.
+    if (!active && !running) {
+        auto* predecessor=LowPrecursor(ai,model);
+        auto* native=ProtoAni(model->modelProtoList[0],LowPull);
+        const bool intended=predecessor && native
+            && (predecessor->nextAni==native || predecessor->nextAni==low.pull
+                || (!predecessor->nextAni && Eq(predecessor->protoAni->nextAniName,LowPull)))
+            && (!predecessor->nextAniOverride || predecessor->nextAniOverride==native || predecessor->nextAniOverride==low.pull);
+        const bool ledge=intended && CanContinueLow(ai,model) && ai->GetFoundLedge();
+        if (ledge && (lowArmed || model->GetAniFromAniID(low.pullID)==native)) {
+            if (!LowSlot(low.pullID,low.pull,true) || model->GetAniFromAniID(low.pullID)!=low.pull) {
+                CancelLowPreparation(predecessor);low.failed=true;return false;
+            }
+            if (!lowArmed) {
+                lowArmed=true;lowLoggedPull=false;low.loggedExit=false;low.lastDecision=-1;low.exitGate.reset();
+                Log("L2 native low precursor armed; native ledge correction retained");
+            }
+            predecessor->nextAniOverride=low.pull;
+            return true;
+        }
+        if (lowArmed) CancelLowPreparation(predecessor);
+        return false;
+    }
+    lowArmed=false;
+    if (active && !active->isFadingOut) {
+        const bool can=CanContinueLow(ai,model);
+        const bool ledge=can&&ai->GetFoundLedge();
+        const bool nearTerminal=active->actFrame>=10.f;
+        const bool space=nearTerminal&&ledge&&ai->CheckEnoughSpaceMoveForward(1);
+        const float delta=ztimer?ztimer->frameTimeFloatSecs*low.pull->fpsRate:0.f;
+        const bool ready=low.exitGate.update(active->actFrame,low.pull->numFrames-1.f,delta,can,ledge,space);
+        if (nearTerminal) {
+            const int bits=(can?1:0)|(ledge?2:0)|(space?4:0)|(ready?8:0);
+            if (bits!=low.lastDecision) {
+                low.lastDecision=bits;char msg[220]{};
+                std::snprintf(msg,sizeof(msg),"L2 decision: frame=%.2f ready=%d can=%d ledge=%d space=%d W=%d body=%d floor=%.2f water=%d",active->actFrame,ready,can,ledge,space,ForwardHeld(),player->GetBodyState()&BS_ONLY_STATE,ai?ai->aboveFloor:-999.f,ai?ai->waterLevel:-1);Log(msg);
+                if (ready&&!ledge) Log("L2 terminal ledge clear: prior checked exit retained");
+            }
+        }
+        if (ready && LowSlot(low.exitID,low.exit,true) && model->GetAniFromAniID(low.exitID)==low.exit) {
+            active->nextAniOverride=low.exit;
+            active->blendOutOverride=zMDL_ANI_BLEND_OUT_ZERO;
+        } else {
+            if (active->nextAniOverride==low.exit) {active->nextAniOverride=nullptr;active->blendOutOverride=low.pull->blendOutSpeed;}
+            if (!running) LowSlot(low.exitID,low.exit,false);
+        }
+    }
+    if (running && running->nextAni && Eq(running->nextAni->aniName,"S_RUNL")) {
+        const int runID=model->GetAniIDFromAniName(zSTRING("S_RUNL"));
+        if (runID>=0) {
+            auto* run=model->GetAniFromAniID(runID);
+            if (run && run->numFrames==33 && std::fabs(run->fpsRate-50.f)<.01f) running->nextAni=run;
+        }
+    }
+    return true;
+}
+void AfterLowAdvance(zCModel* model) {
+    if (!player || model!=player->GetModel() || !LowPresent(model)) return;
+    const bool pull=model->IsAniActive(low.pull),exit=model->IsAniActive(low.exit);
+    if (pull) {
+        lowArmed=false;
+        if(!lowLoggedPull) {lowLoggedPull=true;Log("L2 low pull started; native ledge correction active");}
+    }
+    if (!pull && !lowArmed) LowSlot(low.pullID,low.pull,false);
+    if (lowArmed && !LowPrecursor(player->GetAnictrl(),model)) CancelLowPreparation(nullptr);
+    if (exit && !low.loggedExit) {low.loggedExit=true;Log("L2 ground exit started; native M. collision");}
+    if (!pull && !exit && !lowArmed) {
+        low.exitGate.reset();LowSlot(low.exitID,low.exit,false);
+        if (low.loggedExit) {low.loggedExit=false;Log("L2 ground exit ended");}
+        if (lowLoggedPull) {
+            lowLoggedPull=false;low.lastDecision=-1;auto* ai=player->GetAnictrl();auto* active=ai?ai->GetLayerAni(1):nullptr;
+            char msg[180]{};std::snprintf(msg,sizeof(msg),"L2 post-transition: layer1=%s frame=%.2f body=%d floor=%.2f",active&&active->protoAni?active->protoAni->aniName.ToChar():"none",active?active->actFrame:-1.f,player->GetBodyState()&BS_ONLY_STATE,ai?ai->aboveFloor:-999.f);Log(msg);
         }
     }
 }
@@ -1247,6 +1448,10 @@ void __fastcall AdvanceAnis(zCModel* model,void* edx) {
         if (MidPresent(model)) {
             if (BeforeMidAdvance(model)) { AdvanceAnisHook(model,edx); AfterMidAdvance(model); return; }
             AfterMidAdvance(model);
+        }
+        if (LowPresent(model)) {
+            if (BeforeLowAdvance(model)) { AdvanceAnisHook(model,edx); AfterLowAdvance(model); return; }
+            AfterLowAdvance(model);
         }
     }
     if (!model || !std::isfinite(model->timeScale)

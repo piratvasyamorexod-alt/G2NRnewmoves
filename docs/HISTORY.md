@@ -1,3 +1,7 @@
+G2NRSprint 0.4.19 – L2 low ledge climb (test)
+
+See [CLIMB-L2.md](CLIMB-L2.md). Native low successor and RUN event retained, 17f50 pull and 18f50 ground exit, separate pinned sparse slots; all 33 previous resources unchanged. Live test required.
+
 G2NRSprint 0.4.1 – animation lifetime fix
 
 A live crash dump identified the destructed 26-frame right-foot brake T_RUNR_2_RUN precisely by its retained six-float bounding box: its name and sample matrix were destroyed while the engine still advanced frame 25. Retain the current compatible root and each exact owned prototype once for process lifetime (bounded to one root and six names). No new IDs, no raw active-channel access, no changes to animation files. Delay ordinary removal during active braking, landing or wading, avoid cycling overlays on transient UI/focus and pose changes, prevent landing-only overlay mutation during active own locomotion. Native save/world resets still remove the model overlays; retained references prevent stale history pointers and keep the base alive. Unknown root identity/overlay mismatch fail closed. Windows CI and live retest needed.
