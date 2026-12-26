@@ -1,7 +1,7 @@
 name: Build G2NRSprint
 on:
   push:
-    branches: [main, feat/highclimb-c3]
+    branches: [main, feat/highclimb-c3, diag/highclimb-transition]
   pull_request:
   workflow_dispatch:
 permissions:

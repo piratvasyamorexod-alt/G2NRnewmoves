@@ -57,7 +57,7 @@ void Log(const char* line) {
         file.open(path,std::ios::app);
     }
     if (!file) { file.clear(); file.open("G2NRSprint.log",std::ios::app); }
-    if (file) file << "[G2NRSprint 0.4.15] " << line << '\n';
+    if (file) file << "[G2NRSprint 0.4.16] " << line << '\n';
 }
 bool Focus() {
     HWND window=GetForegroundWindow();
@@ -387,6 +387,8 @@ struct ClimbBinding {
     zCModelAni* exit=nullptr;
     int pullID=-1,exitID=-1;
     bool failed=false,loggedExit=false;
+    int lastDecision=-1;
+    bool loggedNativeMismatch=false;
 } climb;
 constexpr char ClimbOverlay[]="G2NR_SPRINT_CLIMB.MDS";
 constexpr char ClimbProto[]="G2NR_SPRINT_CLIMB";
@@ -423,9 +425,17 @@ void SyncClimb(zCModel* model) {
         || OwnMotionActive(model,false) || LandingActive(model) || WadeBusy(model) || WadeNativeBusy(model)) return;
     auto* root=model->modelProtoList[0];
     auto* native=ProtoAni(root,"T_HANG_2_STAND");
-    if (!NativeFrames(root,"T_HANG_2_STAND",26) || !NativeFrames(root,"S_HANG",1)
-        || !native->aniFlags.flagFly || !native->aniFlags.flagVobPos) return;
-    if (model->GetAniFromAniID(native->aniID)!=native || ConflictingRunOverlay(model)) return;
+    auto* hang=ProtoAni(root,"S_HANG");
+    const bool nativeOK=NativeFrames(root,"T_HANG_2_STAND",26) && NativeFrames(root,"S_HANG",1)
+        && native && native->aniFlags.flagFly && native->aniFlags.flagVobPos;
+    const bool lookupOK=native && model->GetAniFromAniID(native->aniID)==native && !ConflictingRunOverlay(model);
+    if (!nativeOK || !lookupOK) {
+        if (!climb.loggedNativeMismatch) {
+            climb.loggedNativeMismatch=true;char msg[180]{};
+            std::snprintf(msg,sizeof(msg),"C5 preload skipped: nativeOK=%d lookupOK=%d pullFrames=%d pullFPS=%.1f hangFrames=%d hangFPS=%.1f flagsFly=%d flagsM=%d",nativeOK,lookupOK,native?native->numFrames:-1,native?native->fpsRate:0.f,hang?hang->numFrames:-1,hang?hang->fpsRate:0.f,native?native->aniFlags.flagFly:0,native?native->aniFlags.flagVobPos:0);Log(msg);
+        }
+        return;
+    }
     RestoreClimbSlots();
     if (climb.failed) return;
     if (!ApplyOwned(ClimbOverlay)) { climb.failed=true; RemoveClimb(); Log("C3 preload failed; native climb retained");return; }
@@ -853,6 +863,10 @@ bool CanContinueClimb(oCAniCtrl_Human* ai,zCModel* model) {
 }
 int __fastcall StartClimb(oCAniCtrl_Human* ai,void* edx,int id,int next) {
     auto* model=ai?ai->model:nullptr;
+    if (player && ai && ai==player->GetAnictrl() && id==ai->t_hang_2_stand && state.enabled) {
+        char msg[240]{};const auto* selected=model?model->GetAniFromAniID(id):nullptr;
+        std::snprintf(msg,sizeof(msg),"C5 native high request: prepared=%d W=%d ctx=%d ledge=%d hang=%d body=%d water=%d weapon=%d next=%d expected=%d selectedFrames=%d",ClimbPresent(model),ForwardHeld(),Context(),ai->GetFoundLedge(),model&&ActiveByName(model,"S_HANG"),player->GetBodyState()&BS_ONLY_STATE,ai->waterLevel,player->GetWeaponMode(),next,ai->_s_walk,selected?selected->numFrames:-1);Log(msg);
+    }
     if (!player || !ai || ai!=player->GetAnictrl() || !ClimbPresent(model) || id!=climb.pullID)
         return ClimbStartHook(ai,edx,id,next);
     if (model->IsAniActive(climb.pull)) return 1;
@@ -862,7 +876,7 @@ int __fastcall StartClimb(oCAniCtrl_Human* ai,void* edx,int id,int next) {
         || model->GetAniFromAniID(id)!=ProtoAni(model->modelProtoList[0],"T_HANG_2_STAND"))
         return ClimbStartHook(ai,edx,id,next);
     if (!ClimbSlot(climb.pullID,climb.pull,true) || model->GetAniFromAniID(id)!=climb.pull) {ClimbSlot(climb.pullID,climb.pull,false);climb.failed=true;return ClimbStartHook(ai,edx,id,next);}
-    climb.loggedExit=false;
+    climb.loggedExit=false;climb.lastDecision=-1;
     const int result=ClimbStartHook(ai,edx,id,next);
     if (model->IsAniActive(climb.pull)) Log("C3 high pull started; native ledge correction active");
     else {ClimbSlot(climb.pullID,climb.pull,false);Log("C3 high pull not started; native fallback");if (!result) return ClimbStartHook(ai,edx,id,next);}
@@ -876,8 +890,15 @@ void BeforeClimbAdvance(zCModel* model) {
     if (active && !active->isFadingOut) {
         // Both candidate clips share the root/pose at C3 frame 61. The
         // end transition itself is still native; no extra root delta in MF.
-        const bool ready=active->actFrame>=53.f && CanContinueClimb(ai,model)
-            && ai->GetFoundLedge() && ai->CheckEnoughSpaceMoveForward(1);
+        bool ready=false;
+        if (active->actFrame>=53.f) {
+            const bool can=CanContinueClimb(ai,model);const bool ledge=can&&ai->GetFoundLedge();const bool space=ledge&&ai->CheckEnoughSpaceMoveForward(1);ready=space;
+            const int bits=(can?1:0)|(ledge?2:0)|(space?4:0);
+            if (bits!=climb.lastDecision) {
+                climb.lastDecision=bits;char msg[220]{};
+                std::snprintf(msg,sizeof(msg),"C5 decision: frame=%.2f ready=%d can=%d ledge=%d space=%d W=%d body=%d floor=%.2f water=%d",active->actFrame,ready,can,ledge,space,ForwardHeld(),player->GetBodyState()&BS_ONLY_STATE,ai?ai->aboveFloor:-999.f,ai?ai->waterLevel:-1);Log(msg);
+            }
+        }
         if (ready && ClimbSlot(climb.exitID,climb.exit,true) && model->GetAniFromAniID(climb.exitID)==climb.exit) {
             active->nextAniOverride=climb.exit;
             active->blendOutOverride=zMDL_ANI_BLEND_OUT_ZERO;
@@ -903,6 +924,7 @@ void AfterClimbAdvance(zCModel* model) {
     if (!pull && !exit) {
         ClimbSlot(climb.exitID,climb.exit,false);
         if (climb.loggedExit) {climb.loggedExit=false;Log("C5 ground exit ended");}
+        if (climb.lastDecision>=0) {climb.lastDecision=-1; auto* ai=player->GetAnictrl();auto* active=ai?ai->GetLayerAni(1):nullptr; char msg[180]{};std::snprintf(msg,sizeof(msg),"C5 post-transition: layer1=%s frame=%.2f body=%d floor=%.2f",active&&active->protoAni?active->protoAni->aniName.ToChar():"none",active?active->actFrame:-1.f,player->GetBodyState()&BS_ONLY_STATE,ai?ai->aboveFloor:-999.f);Log(msg);}
     }
 }
 
