@@ -1,0 +1,15 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Спринт R1 · Кадры</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#10171e;color:#f0f3f5;font:16px system-ui;text-align:center}nav{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;padding:12px;background:#1a242e}select,button{padding:.52em .82em;border:1px solid #445462;border-radius:6px;color:#eff6ff;background:#263743;font:inherit;cursor:pointer}button:hover{background:#436156}input{width:24vw;accent-color:#6ddec2}output{color:#6ddec2;min-width:80px;font:600 16px monospace}img{width:100%;max-width:1600px;max-height:calc(100vh - 120px);object-fit:contain}footer{font-size:14px;color:#aac0ce;padding:4px}</style>
+<nav><select id="clip" aria-label="Клип"><option value="1">Обычный бег</option><option value="2">Магический бег</option><option value="3">Обычный разгон</option><option value="4">Магический разгон</option></select>
+<button id="prev" aria-label="Назад">←</button><button id="next" aria-label="Вперёд">→</button><input id="frame" aria-label="Кадр" type="range" min="0" value="0"><output id="idx"></output></nav>
+<img id="picture" alt="Верхний ряд — 0.4.3, нижний — R1"><footer>Листай стрелками ← →. Для сравнения режимов кадр сохраняется. Последний кадр цикла совпадает с первым по позе.</footer>
+<script>
+const data=/*FRAMES*/,el=s=>document.getElementById(s),slider=el('frame'),clip=el('clip');
+function render(step=0){
+const list=data[clip.value];slider.max=list.length-1;
+slider.value=(+slider.value+step+list.length)%list.length;
+el('idx').textContent=slider.value+' / '+slider.max;
+el('picture').src='data:image/webp;base64,'+list[slider.value]}
+clip.onchange=slider.oninput=()=>render();el('next').onclick=()=>render(1);el('prev').onclick=()=>render(-1);
+document.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();render(e.key==='ArrowRight'?1:-1)}};render()
+</script></html>
