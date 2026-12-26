@@ -1,5 +1,6 @@
 #pragma once
 #include "sprint_state.hpp"
+#include "save_filter.hpp"
 #include <cstring>
 #include <array>
 #include <climits>
@@ -31,6 +32,8 @@ zCModelPrototype* pinnedRoot=nullptr;
 std::array<zCModelPrototype*,OwnedNames.size()> pinnedProtos{};
 bool pinRejected=false;
 bool previousBraking=false;
+ULONGLONG disabledBrakeSince=0;
+zCModel* disabledBrakeModel=nullptr;
 bool landOverlayFailed=false, fallOverlayFailed=false, wadeOverlayFailed=false;
 std::uintptr_t lastLandSignature=0, lastWadeSignature=0;
 bool lastWadeAllowed=false;
@@ -53,7 +56,7 @@ void Log(const char* line) {
         file.open(path,std::ios::app);
     }
     if (!file) { file.clear(); file.open("G2NRSprint.log",std::ios::app); }
-    if (file) file << "[G2NRSprint 0.4.12] " << line << '\n';
+    if (file) file << "[G2NRSprint 0.4.13] " << line << '\n';
 }
 bool Focus() {
     HWND window=GetForegroundWindow();
@@ -103,6 +106,7 @@ bool WadeBusy(zCModel*);
 bool WadeNativeBusy(zCModel*);
 const zCModelAni* ProtoAni(const zCModelPrototype*,const char*);
 bool ActiveByName(zCModel*,const char*);
+bool ForwardHeld();
 bool RootAllowed(zCModel* model) {
     if (!model || model->modelProtoList.GetNumInList()<1) return false;
     auto* root=model->modelProtoList[0];
@@ -495,6 +499,7 @@ void RemoveWhenGrounded(const char* reason) {
     Remove();
 }
 void Reset() {
+    disabledBrakeSince=0;disabledBrakeModel=nullptr;
     previousLanding=false; previousLandingBody=-1; previousBraking=false;
     RemoveWade(); Remove(); state.reset(); knownHero=nullptr; knownWorld=nullptr; loggedUnsupported=false; landOverlayFailed=false; fallOverlayFailed=false; wadeOverlayFailed=false;
 }
@@ -646,9 +651,36 @@ void __fastcall BlendPelvis(zCModelNodeInst* node,void* edx,zCModel* model) {
     flatPreviousPos=blended;
 }
 
+bool RecoverDisabledBrake(zCModel* model) {
+    // A real brake is a half-second transition. If the user has turned
+    // sprint OFF and released forward, a continuously active brake can
+    // no longer veto removal forever. Use normal native overlay removal,
+    // with the 0.4.1 lifetime pins still in place, only on safe ground.
+    auto* ai=player?player->GetAnictrl():nullptr;
+    const int bs=player?player->GetBodyState():0;
+    const int body=bs & BS_ONLY_STATE;
+    const bool safe=model && ai && zinput && Compatible(model) && !state.enabled
+        && BrakingActive(model) && !ForwardHeld() && !(bs&BS_MOD_ACTIVE) && !player->GetInteractMob()
+        && !player->interactItem && ai->waterLevel==0
+        && ai->aboveFloor>=-20.f && ai->aboveFloor<=20.f
+        && ai->GetActionMode()<=ANI_ACTION_RUN
+        && (body==BS_STAND || body==BS_RUN || body==BS_SPRINT)
+        && !LandingActive(model) && !WadeBusy(model) && !WadeNativeBusy(model);
+    if (!safe) {disabledBrakeModel=nullptr;disabledBrakeSince=0;return false;}
+    const ULONGLONG now=GetTickCount64();
+    if (disabledBrakeModel!=model || !disabledBrakeSince) {
+        disabledBrakeModel=model;disabledBrakeSince=now;return false;
+    }
+    if (now-disabledBrakeSince<1400) return false;
+    disabledBrakeModel=nullptr;disabledBrakeSince=0;
+    Log("disabled brake recovery: forward released and grounded");
+    Remove();RemoveWade();
+    return true;
+}
 void Tick() {
     if (shuttingDown || changingWorld || !ogame || !player || !player->GetHomeWorld()) return;
     if (knownHero!=player || knownWorld!=player->GetHomeWorld()) {
+        disabledBrakeSince=0;disabledBrakeModel=nullptr;
         state.reset(); knownHero=player; knownWorld=player->GetHomeWorld(); loggedUnsupported=false; landOverlayFailed=false; fallOverlayFailed=false; wadeOverlayFailed=false;
         previousLanding=false; previousLandingBody=-1; previousBraking=false;
         RemoveWade(); Remove();
@@ -656,10 +688,14 @@ void Tick() {
     TraceLanding();
     const bool down=(GetAsyncKeyState('Y') & 0x8000)!=0 || (zinput && zinput->KeyPressed(KEY_Y));
     state.release(down);
-    if (!Context()) return; // do not churn overlays because of focus, pause, dialogue or an inventory
+    if (!Context()) {disabledBrakeSince=0;disabledBrakeModel=nullptr;return;} // do not churn overlays because of focus, pause, dialogue or an inventory
     SyncWade();
     auto* model=player->GetModel();
-    if (!state.enabled || state.saving) { RemoveWhenGrounded("disabled"); return; }
+    if (!state.enabled || state.saving) {
+        if (!RecoverDisabledBrake(model)) RemoveWhenGrounded("disabled");
+        return;
+    }
+    disabledBrakeSince=0;disabledBrakeModel=nullptr;
     if (!MovementSafe()) {
         auto* ai=player->GetAnictrl();
         const int mode=player->GetWeaponMode();
@@ -692,6 +728,7 @@ int __fastcall HandleY(oCGame* game,void* edx,int key) {
         || ((GetAsyncKeyState(VK_MENU)|GetAsyncKeyState(VK_SHIFT)|GetAsyncKeyState(VK_CONTROL))&0x8000))
         return KeyHook(game,edx,key);
     if (knownHero!=player || knownWorld!=player->GetHomeWorld()) {
+        disabledBrakeSince=0;disabledBrakeModel=nullptr;
         state.reset(); knownHero=player; knownWorld=player->GetHomeWorld(); loggedUnsupported=false; landOverlayFailed=false; fallOverlayFailed=false; wadeOverlayFailed=false;
     }
     if (state.press()) {
@@ -849,7 +886,45 @@ void __fastcall Save(oCGame*,void*,int,zBOOL);
 auto SaveHook=Union::CreateHook(SIGNATURE_OF(&oCGame::WriteSavegame),&Save,Union::HookType::Hook_Detours);
 void __fastcall Save(oCGame* game,void* edx,int slot,zBOOL globals) {
     if (game!=ogame) { SaveHook(game,edx,slot,globals); return; }
-    state.saving=true; RemoveWade(); Remove(); SaveHook(game,edx,slot,globals); state.saving=false;
+    // Never strip live animation overlays to write a save. Doing so stops
+    // animation channels while the controller still remembers their IDs,
+    // a particularly bad moment if a brake/acceleration is in progress.
+    struct SavingScope {
+        bool prior;
+        SavingScope():prior(state.saving) {state.saving=true;}
+        ~SavingScope() {state.saving=prior;}
+    } guard;
+    SaveHook(game,edx,slot,globals);
+    Log("save completed; runtime overlays preserved");
+}
+// Verified in the G2A executable: oCNpc::Archive at 0x746470 writes
+// activeOverlays.numInArray to "numOverlays" at 0x7466B7, then serializes
+// each string in reverse order at 0x7466E0. The visual is held by a native
+// reference and restored by the engine before it writes those fields.
+// Store only native/third-party overlay names, without touching the model,
+// animation channels, NPC body state, or the backing storage of the list.
+void __fastcall ArchiveNpc(oCNpc*,void*,zCArchiver&);
+auto NpcArchiveHook=Union::CreateHook(SIGNATURE_OF(&oCNpc::Archive),
+    &ArchiveNpc,Union::HookType::Hook_Detours);
+void __fastcall ArchiveNpc(oCNpc* npc,void* edx,zCArchiver& arc) {
+    if (!npc || npc!=player || !arc.InSaveGame()) {
+        NpcArchiveHook(npc,edx,arc); return;
+    }
+    int removed=0;
+    {
+        const auto omit=[](const zSTRING& name) {
+            for (const auto* own:OwnedNames) if (PrototypeName(name,own)) return true;
+            return false;
+        };
+        G2NRSprint::ScopedArchiveFilter filter(npc->activeOverlays,omit);
+        removed=filter.removed();
+        NpcArchiveHook(npc,edx,arc);
+    }
+    if (removed) {
+        char msg[100];
+        std::snprintf(msg,sizeof(msg),"save archive: omitted %d owned names; live model unchanged",removed);
+        Log(msg);
+    }
 }
 void __fastcall Load(oCGame*,void*,int,zBOOL);
 auto LoadHook=Union::CreateHook(SIGNATURE_OF(&oCGame::LoadSavegame),&Load,Union::HookType::Hook_Detours);

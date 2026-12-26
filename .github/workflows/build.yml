@@ -16,6 +16,7 @@ jobs:
           python-version: '3.12'
       - run: python tools/package.py --check
       - run: g++ -std=c++17 -Wall -Wextra -Werror tests/state.cpp -o /tmp/sprint-state && /tmp/sprint-state
+      - run: g++ -std=c++17 -Wall -Wextra -Werror tests/save_filter.cpp -o /tmp/sprint-save-filter && /tmp/sprint-save-filter
   windows:
     needs: verify
     runs-on: windows-2022

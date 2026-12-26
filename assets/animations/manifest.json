@@ -1,7 +1,5 @@
 {
-  "version": "0.4.12",
-  "source_vdf_sha256": "1160776fd17befdd4eded7a475583e5297887ffdb1f21987320574bb9f26c113",
-  "release_zip_sha256": "78311c7a28adafce809a425c1aff0557d18a000cc9f432877ddb1e7a5157a790",
+  "version": "0.4.13",
   "entries": [
     {
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT-S_MAGRUNL.MAN",
