@@ -1,0 +1,5 @@
+# C5 terminal handoff fix
+
+0.4.16 live log: three high pulls 53.25–53.35 ready=1, W=1, can=1, ledge=1, space=1; each at 61.75–61.90 becomes ready=0, can=1, W=1, ledge=0. Native run acceleration T_RUN_2_RUNL follows, not C5. This reproduces the reported pause. Actual G2A LerpFeetToTarget at 0x6B3957–0x6B396D calls ClearFoundLedge (0x50FD20) after completing terminal correction when both ani IDs resolve to the same clip. The prior check wrongly treats this as cancellation.
+
+Gate now records last permission while ledge exists, checks current W/context and actual forward obstruction, retains only through bounded terminal frame window of the same high pull. Loss earlier, obstruction, W release, retreating/reset frame, invalid frame, and missing prior permission fail closed. No movement or geometry changed. Tests replay all three observed terminal values; all 29 animation assets remain byte-identical to 0.4.16. User must verify C5 ground exit started in live log; actual gameplay not asserted by CI.

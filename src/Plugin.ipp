@@ -2,6 +2,7 @@
 #include "sprint_state.hpp"
 #include "save_filter.hpp"
 #include "climb_slots.hpp"
+#include "climb_gate.hpp"
 #include <cstring>
 #include <array>
 #include <climits>
@@ -57,7 +58,7 @@ void Log(const char* line) {
         file.open(path,std::ios::app);
     }
     if (!file) { file.clear(); file.open("G2NRSprint.log",std::ios::app); }
-    if (file) file << "[G2NRSprint 0.4.16] " << line << '\n';
+    if (file) file << "[G2NRSprint 0.4.17] " << line << '\n';
 }
 bool Focus() {
     HWND window=GetForegroundWindow();
@@ -388,6 +389,7 @@ struct ClimbBinding {
     int pullID=-1,exitID=-1;
     bool failed=false,loggedExit=false;
     int lastDecision=-1;
+    G2NRSprint::ClimbExitGate exitGate;
     bool loggedNativeMismatch=false;
 } climb;
 constexpr char ClimbOverlay[]="G2NR_SPRINT_CLIMB.MDS";
@@ -865,7 +867,7 @@ int __fastcall StartClimb(oCAniCtrl_Human* ai,void* edx,int id,int next) {
     auto* model=ai?ai->model:nullptr;
     if (player && ai && ai==player->GetAnictrl() && id==ai->t_hang_2_stand && state.enabled) {
         char msg[240]{};const auto* selected=model?model->GetAniFromAniID(id):nullptr;
-        std::snprintf(msg,sizeof(msg),"C5 native high request: prepared=%d W=%d ctx=%d ledge=%d hang=%d body=%d water=%d weapon=%d next=%d expected=%d selectedFrames=%d",ClimbPresent(model),ForwardHeld(),Context(),ai->GetFoundLedge(),model&&ActiveByName(model,"S_HANG"),player->GetBodyState()&BS_ONLY_STATE,ai->waterLevel,player->GetWeaponMode(),next,ai->_s_walk,selected?selected->numFrames:-1);Log(msg);
+        std::snprintf(msg,sizeof(msg),"C5 native high request: prepared=%d W=%d ctx=%d ledge=%d hang=%d body=%d water=%d weapon=%d next=%d expected=%d selectedFrames=%d",ClimbPresent(model),ForwardHeld(),Context(),ai->GetFoundLedge()!=0,model&&ActiveByName(model,"S_HANG"),player->GetBodyState()&BS_ONLY_STATE,ai->waterLevel,player->GetWeaponMode(),next,ai->_s_walk,selected?selected->numFrames:-1);Log(msg);
     }
     if (!player || !ai || ai!=player->GetAnictrl() || !ClimbPresent(model) || id!=climb.pullID)
         return ClimbStartHook(ai,edx,id,next);
@@ -876,7 +878,7 @@ int __fastcall StartClimb(oCAniCtrl_Human* ai,void* edx,int id,int next) {
         || model->GetAniFromAniID(id)!=ProtoAni(model->modelProtoList[0],"T_HANG_2_STAND"))
         return ClimbStartHook(ai,edx,id,next);
     if (!ClimbSlot(climb.pullID,climb.pull,true) || model->GetAniFromAniID(id)!=climb.pull) {ClimbSlot(climb.pullID,climb.pull,false);climb.failed=true;return ClimbStartHook(ai,edx,id,next);}
-    climb.loggedExit=false;climb.lastDecision=-1;
+    climb.loggedExit=false;climb.lastDecision=-1;climb.exitGate.reset();
     const int result=ClimbStartHook(ai,edx,id,next);
     if (model->IsAniActive(climb.pull)) Log("C3 high pull started; native ledge correction active");
     else {ClimbSlot(climb.pullID,climb.pull,false);Log("C3 high pull not started; native fallback");if (!result) return ClimbStartHook(ai,edx,id,next);}
@@ -890,13 +892,22 @@ void BeforeClimbAdvance(zCModel* model) {
     if (active && !active->isFadingOut) {
         // Both candidate clips share the root/pose at C3 frame 61. The
         // end transition itself is still native; no extra root delta in MF.
-        bool ready=false;
-        if (active->actFrame>=53.f) {
-            const bool can=CanContinueClimb(ai,model);const bool ledge=can&&ai->GetFoundLedge();const bool space=ledge&&ai->CheckEnoughSpaceMoveForward(1);ready=space;
-            const int bits=(can?1:0)|(ledge?2:0)|(space?4:0);
+        const bool can=CanContinueClimb(ai,model);
+        const bool ledge=can&&ai->GetFoundLedge();
+        const bool near=active->actFrame>=53.f;
+        const bool space=near&&ledge&&ai->CheckEnoughSpaceMoveForward(1);
+        const float delta=ztimer?ztimer->frameTimeFloatSecs*climb.pull->fpsRate:0.f;
+        // LerpFeetToTarget (0x6B3957..0x6B396D) explicitly clears the
+        // found ledge after the final correction. This is completion, not
+        // cancellation. Retain the last checked permission only at this
+        // same active pull's terminal frame, while W/context remain valid.
+        const bool ready=climb.exitGate.update(active->actFrame,climb.pull->numFrames-1.f,delta,can,ledge,space);
+        if (near) {
+            const int bits=(can?1:0)|(ledge?2:0)|(space?4:0)|(ready?8:0);
             if (bits!=climb.lastDecision) {
                 climb.lastDecision=bits;char msg[220]{};
                 std::snprintf(msg,sizeof(msg),"C5 decision: frame=%.2f ready=%d can=%d ledge=%d space=%d W=%d body=%d floor=%.2f water=%d",active->actFrame,ready,can,ledge,space,ForwardHeld(),player->GetBodyState()&BS_ONLY_STATE,ai?ai->aboveFloor:-999.f,ai?ai->waterLevel:-1);Log(msg);
+                if (ready&&!ledge) Log("C5 terminal ledge clear: prior checked exit retained");
             }
         }
         if (ready && ClimbSlot(climb.exitID,climb.exit,true) && model->GetAniFromAniID(climb.exitID)==climb.exit) {
@@ -922,6 +933,7 @@ void AfterClimbAdvance(zCModel* model) {
     if (!pull) ClimbSlot(climb.pullID,climb.pull,false);
     if (exit && !climb.loggedExit) {climb.loggedExit=true;Log("C5 ground exit started; native M. collision");}
     if (!pull && !exit) {
+        climb.exitGate.reset();
         ClimbSlot(climb.exitID,climb.exit,false);
         if (climb.loggedExit) {climb.loggedExit=false;Log("C5 ground exit ended");}
         if (climb.lastDecision>=0) {climb.lastDecision=-1; auto* ai=player->GetAnictrl();auto* active=ai?ai->GetLayerAni(1):nullptr; char msg[180]{};std::snprintf(msg,sizeof(msg),"C5 post-transition: layer1=%s frame=%.2f body=%d floor=%.2f",active&&active->protoAni?active->protoAni->aniName.ToChar():"none",active?active->actFrame:-1.f,player->GetBodyState()&BS_ONLY_STATE,ai?ai->aboveFloor:-999.f);Log(msg);}
