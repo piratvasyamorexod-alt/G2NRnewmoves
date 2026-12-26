@@ -204,5 +204,7 @@
       "sha256": "2ecced76527a93580ee03b44a08677bc7a166568186edeb405d92138a4f8fe09",
       "attributes": 32
     }
-  ]
+  ],
+  "release_zip_sha256": "60fe1a6b1c309a1518986075f798db0c710304afcf679ad4a95119977b258569",
+  "source_vdf_sha256": "e8b75c51b5ec8678c6daf6fce6c797339ac52e6418d4bfd6153990a20870728a"
 }
