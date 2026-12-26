@@ -1,5 +1,5 @@
 {
-  "version": "0.4.14",
+  "version": "0.4.15",
   "entries": [
     {
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT-S_MAGRUNL.MAN",
@@ -186,8 +186,8 @@
     {
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_CLIMB-T_RUN_2_RUNL.MAN",
       "file": "G2NR_SPRINT_CLIMB-T_RUN_2_RUNL.MAN",
-      "size": 12610,
-      "sha256": "7cb1793a55bf90abdc8226c79f5f2e28aa914bd0f1b338a33d783650d5f5de2a",
+      "size": 14650,
+      "sha256": "13ecb2022f5289124d5d32bf11cd29ca1df4ff64f2559601f5335c7ff2bfd773",
       "attributes": 32
     },
     {
@@ -201,7 +201,7 @@
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_CLIMB.MSB",
       "file": "G2NR_SPRINT_CLIMB.MSB",
       "size": 413,
-      "sha256": "1c5d36f5534e07fb1ac46397116b418a578ee91d92e68ec5043251feda52ec91",
+      "sha256": "2ecced76527a93580ee03b44a08677bc7a166568186edeb405d92138a4f8fe09",
       "attributes": 32
     }
   ]

@@ -57,7 +57,7 @@ void Log(const char* line) {
         file.open(path,std::ios::app);
     }
     if (!file) { file.clear(); file.open("G2NRSprint.log",std::ios::app); }
-    if (file) file << "[G2NRSprint 0.4.14] " << line << '\n';
+    if (file) file << "[G2NRSprint 0.4.15] " << line << '\n';
 }
 bool Focus() {
     HWND window=GetForegroundWindow();
@@ -435,7 +435,7 @@ void SyncClimb(zCModel* model) {
     if (!owned || (climb.proto && climb.proto!=owned)) {climb.failed=true;RemoveClimb();return;}
     auto* pull=const_cast<zCModelAni*>(ProtoAni(owned,"T_HANG_2_STAND"));
     auto* exit=const_cast<zCModelAni*>(ProtoAni(owned,"T_RUN_2_RUNL"));
-    if (!pull || !exit || pull->aniID!=native->aniID || pull->numFrames!=62 || exit->numFrames!=30
+    if (!pull || !exit || pull->aniID!=native->aniID || pull->numFrames!=62 || exit->numFrames!=35
         || !pull->aniFlags.flagFly || exit->aniFlags.flagFly || !pull->aniFlags.flagVobPos || !exit->aniFlags.flagVobPos
         || std::fabs(pull->fpsRate-50.f)>.01f || std::fabs(exit->fpsRate-50.f)>.01f
         || !Eq(exit->nextAniName,"S_RUNL") || pull->aniID<0 || exit->aniID<0
@@ -899,10 +899,10 @@ void AfterClimbAdvance(zCModel* model) {
     if (!player || model!=player->GetModel() || !ClimbPresent(model)) return;
     const bool pull=model->IsAniActive(climb.pull),exit=model->IsAniActive(climb.exit);
     if (!pull) ClimbSlot(climb.pullID,climb.pull,false);
-    if (exit && !climb.loggedExit) {climb.loggedExit=true;Log("C3 ground exit started; native M. collision");}
+    if (exit && !climb.loggedExit) {climb.loggedExit=true;Log("C5 ground exit started; native M. collision");}
     if (!pull && !exit) {
         ClimbSlot(climb.exitID,climb.exit,false);
-        if (climb.loggedExit) {climb.loggedExit=false;Log("C3 ground exit ended");}
+        if (climb.loggedExit) {climb.loggedExit=false;Log("C5 ground exit ended");}
     }
 }
 
