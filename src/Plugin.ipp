@@ -81,7 +81,7 @@ void Log(const char* line) {
         file.open(path,std::ios::app);
     }
     if (!file) { file.clear(); file.open("G2NRSprint.log",std::ios::app); }
-    if (file) file << "[G2NRSprint 0.4.26] " << line << '\n';
+    if (file) file << "[G2NRSprint 0.4.27] " << line << '\n';
 }
 bool Focus() {
     HWND window=GetForegroundWindow();
@@ -793,7 +793,7 @@ void SelectGait(bool fast) {
     midArmed=false;lowArmed=false;
     landOverlayFailed=false;fallOverlayFailed=false;lastLandSignature=0;
     previousLanding=false;previousBraking=false;
-    Log(fast?"gait selected: potion R3 (25 km/h)":"gait selected: normal Y R1B (18.7 km/h)");
+    Log(fast?"gait selected: potion R3 (25 km/h)":"gait selected: normal Y R1H (18.7 km/h)");
 }
 void Remove() {
     // Never dereference a remembered hero or model after a world transition.
@@ -1125,7 +1125,7 @@ void U2TraceFrame(zCModel* model) {
     const double headingDelta=headingDeltaValid?G2NRSprint::u2diag::wrap(heading-u2Trace.lastHeading):0.;
     u2Trace.headingSeen=headingValid;u2Trace.lastHeading=heading;
     const bool potion=PotionActive(model);
-    const char* gait=stage.active?(gaitR3?"R3":"R1B"):"native";
+    const char* gait=stage.active?(gaitR3?"R3":"R1H"):"native";
     u2Trace.out<<double(GetTickCount64()-u2Trace.epoch)*.001<<','<<motion.vx<<','<<motion.vz<<','<<ix<<','<<iz<<','<<(stage.name[0]=='r'?stage.phase:-1.f)<<','<<(magic?"rune":free?"free":"other")<<','<<w<<','<<state.enabled<<','<<ground<<','<<(ai->waterLevel!=0)<<','<<int(ai->forceModelHalt)<<','<<u2Trace.first<<','<<stage.name<<','<<stage.foot<<','<<u2Trace.capture<<','<<time<<','<<motion.dt<<','<<motion.valid<<','<<u2Trace.forwardCalls<<','<<fresh<<','<<ForwardHeld()<<','<<strafe<<','<<back<<','<<heading<<','<<u2Trace.turnCalls<<','<<u2Trace.turnRequest<<','<<u2Trace.turnApplied<<','<<u2Trace.turnYaw<<','<<u2Trace.turnMode<<','<<bs<<','<<ai->GetActionMode()<<','<<ai->walkmode<<','<<ai->aboveFloor<<','<<int(ai->state)<<','<<int(ai->forceModelHalt)<<','<<stage.phase<<','<<model->vobTrans[0]<<','<<model->vobTrans[2]<<','<<model->modelVelocity[0]<<','<<model->modelVelocity[2]<<','<<model->timeScale<<','<<turnLayer.weight<<','<<gait<<','<<stage.frames<<','<<headingDelta<<','<<headingDeltaValid<<','<<potion<<'\n';
     u2Trace.first=false;u2Trace.turnCalls=0;u2Trace.forwardCalls=0;u2Trace.turnMode=-1;u2Trace.turnRequest=0.;u2Trace.turnApplied=0.;u2Trace.turnYaw=0.;
     ++u2Trace.rows;if((u2Trace.rows%32)==0)u2Trace.out.flush();
@@ -1374,7 +1374,7 @@ void Tick() {
     if (!selected) {
         if (gaitR3) r3Failed=true; else state.enabled=false;
         Remove(); Log("overlay application failed or not selected; native fallback");
-    } else { Log(gaitR3?"R3 potion overlay applied":"R1B Y overlay applied"); SyncLanding(player->GetModel()); SyncFall(player->GetModel()); SyncClimb(player->GetModel()); SyncMidClimb(player->GetModel()); SyncLowClimb(player->GetModel()); }
+    } else { Log(gaitR3?"R3 potion overlay applied":"R1H Y overlay applied"); SyncLanding(player->GetModel()); SyncFall(player->GetModel()); SyncClimb(player->GetModel()); SyncMidClimb(player->GetModel()); SyncLowClimb(player->GetModel()); }
 }
 int __fastcall HandleY(oCGame*,void*,int);
 auto KeyHook=Union::CreateHook(SIGNATURE_OF(&oCGame::HandleEvent),&HandleY,Union::HookType::Hook_Detours);

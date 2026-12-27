@@ -1,0 +1,787 @@
+{
+  "G2NR_SPRINT_CLIMB-T_RUN_2_RUNL.MAN": {
+    "floors_old_mm": [
+      -1.0084948160410434,
+      -1.0084948160410434
+    ],
+    "floors_new_mm": [
+      -1.038054629318701,
+      -1.038054629318701
+    ],
+    "contacts": [
+      {
+        "side": 1,
+        "from_key": 16.75,
+        "to_key": 27.1875,
+        "old_mm": 2.7491921343021493,
+        "new_mm": 2.7586637263500013,
+        "min_floor_old_mm": -1.0084948160410434,
+        "min_floor_new_mm": -1.038054629318701,
+        "max_world_sole_delta_mm": 0.15322298008231078
+      }
+    ],
+    "seam_pos_mm": 0.054539298841673314,
+    "seam_rot_deg": 0.0,
+    "seam_last_interval_error_deg": 0.0,
+    "seam_step_jump_deg": 3.8906649133390423,
+    "old_leg_steps": [
+      15.49890677945487,
+      13.674248601393131
+    ],
+    "new_leg_steps": [
+      15.81385818949426,
+      12.985846370083303
+    ],
+    "old_upper_steps": [
+      9.153359792051107,
+      3.464810138568685
+    ],
+    "new_upper_steps": [
+      7.559997896305064,
+      1.867109111292751
+    ],
+    "target": "G2NR_SPRINT-S_RUNL.MAN",
+    "frames": 35,
+    "prefix_frames": 19,
+    "ik_max_mm": 8.293893593196878e-13,
+    "source_sha256": "ca70482043dd558b606f90d73e50735fc4e99594d22c836c2a3f6f0d2298c8da",
+    "output_sha256": "850203553a6b525629d3fc85a5515ba62286a4794d46fef878daa6f4adddd7ba",
+    "target_sha256": "ba8aff5001d06d2d093dbdf8835cdb135cbb31a6dbf1fb6c0a2c22138f2d9146",
+    "changed_nodes": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      8,
+      9,
+      10,
+      15,
+      16,
+      17,
+      26,
+      27,
+      28,
+      30,
+      31,
+      32
+    ],
+    "socket_rot_delta_max_deg": 0.0,
+    "clearance_suffix_mm": {
+      "L_arm_body": [
+        64.93019505734202,
+        53.668923419976835,
+        28.125,
+        33.0
+      ],
+      "R_arm_body": [
+        55.3479744036767,
+        47.83400011429789,
+        29.0,
+        29.625
+      ],
+      "shin_boots": [
+        0.0,
+        0.0,
+        24.0625,
+        24.1875
+      ],
+      "L_boot_other_leg": [
+        0.0,
+        0.0,
+        24.0625,
+        24.1875
+      ],
+      "R_boot_other_leg": [
+        12.5395030913759,
+        16.642640011895228,
+        24.4375,
+        24.375
+      ]
+    },
+    "prefix_sha256": "3ae6812e618c5556fcbb024d183f13aaf0c487a66f77b072e13fc1fbe8b11180",
+    "root_sha256": "20d0e9088e34f10656a3e722c88ee4d333872fbc22fd39518e41f42664825004",
+    "original_non_pelvis_translation_sha256": "dd6a9b16865eb8818cb732c62756b496f90bc909fb0befbe80cb28517e514635"
+  },
+  "G2NR_SPRINT_FALL-T_FALLDN_2_RUNL.MAN": {
+    "floors_old_mm": [
+      0.5278205826786575,
+      0.5278205826786575
+    ],
+    "floors_new_mm": [
+      0.5278205826786575,
+      0.5278205826786575
+    ],
+    "contacts": [
+      {
+        "side": 0,
+        "from_key": 25.75,
+        "to_key": 33.3125,
+        "old_mm": 4.639350056685334,
+        "new_mm": 4.639350056685334,
+        "min_floor_old_mm": 1.0951307018296852,
+        "min_floor_new_mm": 1.0951307018296852,
+        "max_world_sole_delta_mm": 0.0
+      },
+      {
+        "side": 1,
+        "from_key": 35.6875,
+        "to_key": 40.1875,
+        "old_mm": 2.4663175400530966,
+        "new_mm": 2.4663175400530966,
+        "min_floor_old_mm": 0.5278205826786575,
+        "min_floor_new_mm": 0.5278205826786575,
+        "max_world_sole_delta_mm": 0.0
+      }
+    ],
+    "seam_pos_mm": 0.09349340101145416,
+    "seam_rot_deg": 0.0,
+    "seam_last_interval_error_deg": 0.0,
+    "seam_step_jump_deg": 3.8906649133390423,
+    "old_leg_steps": [
+      16.037769751335645,
+      25.211724061374113
+    ],
+    "new_leg_steps": [
+      18.832394137735456,
+      25.256288853159578
+    ],
+    "old_upper_steps": [
+      13.221305574140798,
+      3.5320304417908432
+    ],
+    "new_upper_steps": [
+      12.776942837561904,
+      2.6786009965458275
+    ],
+    "target": "G2NR_SPRINT-S_RUNL.MAN",
+    "frames": 49,
+    "prefix_frames": 33,
+    "ik_max_mm": 9.03151247576244e-13,
+    "source_sha256": "f66e8aa11ba486fa86aeac8ce7481d0b145ec388ce1786a0e002119353822e79",
+    "output_sha256": "2d580f1c64a3d51bca9fbd16778fe23ef8c43fb840cbc726776ab084158205b3",
+    "target_sha256": "ba8aff5001d06d2d093dbdf8835cdb135cbb31a6dbf1fb6c0a2c22138f2d9146",
+    "changed_nodes": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      8,
+      9,
+      10,
+      15,
+      16,
+      17,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33
+    ],
+    "socket_rot_delta_max_deg": 0.0,
+    "clearance_suffix_mm": {
+      "L_arm_body": [
+        56.55934944649343,
+        52.90424454423033,
+        34.0625,
+        34.5
+      ],
+      "R_arm_body": [
+        54.82385278802319,
+        25.921657251936367,
+        33.875,
+        40.125
+      ],
+      "shin_boots": [
+        0.0,
+        0.0,
+        32.0,
+        32.0
+      ],
+      "L_boot_other_leg": [
+        0.0,
+        0.0,
+        33.0,
+        33.0
+      ],
+      "R_boot_other_leg": [
+        0.0,
+        0.0,
+        32.0,
+        32.0
+      ]
+    },
+    "prefix_sha256": "3926e76c394095e576e71e0a4ec30390a1c42d0f0c983abb52542cb85fd4c2b4",
+    "root_sha256": "3912808ce97f336499902fe96953b331ff51b6b1339d08461da9869d42152dba",
+    "original_non_pelvis_translation_sha256": "71a2776b252c4d0ea3cc220c292cdffc7e8e986089997f09fa98d68bdc37804b"
+  },
+  "G2NR_SPRINT_LAND-T_JUMP_2_MAGRUNL.MAN": {
+    "floors_old_mm": [
+      -5.768132669416701,
+      0.193728999777818
+    ],
+    "floors_new_mm": [
+      -5.768132669416701,
+      0.19399499531520092
+    ],
+    "contacts": [
+      {
+        "side": 1,
+        "from_key": 20.5625,
+        "to_key": 32.3125,
+        "old_mm": 8.01033453712976,
+        "new_mm": 7.941307617844845,
+        "min_floor_old_mm": 0.193728999777818,
+        "min_floor_new_mm": 0.19399499531520092,
+        "max_world_sole_delta_mm": 0.1542228540260625
+      }
+    ],
+    "seam_pos_mm": 0.04939214502719263,
+    "seam_rot_deg": 0.0,
+    "seam_last_interval_error_deg": 0.0,
+    "seam_step_jump_deg": 3.8906649133390423,
+    "old_leg_steps": [
+      15.972389438329815,
+      13.661199506258258
+    ],
+    "new_leg_steps": [
+      16.457272573263257,
+      12.822112068587158
+    ],
+    "old_upper_steps": [
+      7.7654503564136474,
+      1.472715357423532
+    ],
+    "new_upper_steps": [
+      6.291386700906743,
+      1.8280367987286659
+    ],
+    "target": "G2NR_SPRINT-S_MAGRUNL.MAN",
+    "frames": 41,
+    "prefix_frames": 25,
+    "ik_max_mm": 1.664854851506445e-12,
+    "source_sha256": "cdf3c2eed6788cbaa883206f66a4e0b3670cd6a7f4d091f359b2b8174a83ed95",
+    "output_sha256": "088b517395f271101e0a4673457d0aba525d84423d7faa7eaf4cbff29393b418",
+    "target_sha256": "f52f559474eb022a8ce549be7f74b581cced1271a7846f25b5d1aed88d918afa",
+    "changed_nodes": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      8,
+      9,
+      10,
+      15,
+      16,
+      17,
+      18,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33
+    ],
+    "socket_rot_delta_max_deg": 0.0,
+    "clearance_suffix_mm": {
+      "L_arm_body": [
+        59.50991531180029,
+        52.43791894892648,
+        32.25,
+        31.75
+      ],
+      "R_arm_body": [
+        71.42102685586426,
+        71.53393312380597,
+        26.0,
+        25.0
+      ],
+      "shin_boots": [
+        29.82597115779365,
+        32.52589949334996,
+        30.625,
+        30.875
+      ],
+      "L_boot_other_leg": [
+        29.82597115779365,
+        32.52589949334996,
+        30.625,
+        30.875
+      ],
+      "R_boot_other_leg": [
+        54.54357448075045,
+        43.94945995556574,
+        31.75,
+        30.9375
+      ]
+    },
+    "prefix_sha256": "7ce6fcb98c9577bf82715f9ff9affd3bf8ab801901d62e1b0048c8c39d3584ab",
+    "root_sha256": "0a8e62d698671ac0399e65c22e30d0de3566bb6e3fa0d1174902538d41f25f6d",
+    "original_non_pelvis_translation_sha256": "dd915b5bf57b9585ef21c8105dff6eb29a61619dc38269983797dd200cec341b"
+  },
+  "G2NR_SPRINT_LAND-T_JUMP_2_RUNL.MAN": {
+    "floors_old_mm": [
+      -5.768132669416701,
+      0.193728999777818
+    ],
+    "floors_new_mm": [
+      -5.768132669416701,
+      0.19399499531520092
+    ],
+    "contacts": [
+      {
+        "side": 1,
+        "from_key": 20.5625,
+        "to_key": 32.3125,
+        "old_mm": 8.01033453712976,
+        "new_mm": 7.941307617844845,
+        "min_floor_old_mm": 0.193728999777818,
+        "min_floor_new_mm": 0.19399499531520092,
+        "max_world_sole_delta_mm": 0.1542228540260625
+      }
+    ],
+    "seam_pos_mm": 0.04925986957049827,
+    "seam_rot_deg": 0.0,
+    "seam_last_interval_error_deg": 0.0,
+    "seam_step_jump_deg": 3.8906649133390423,
+    "old_leg_steps": [
+      15.972389438329815,
+      13.661199506258258
+    ],
+    "new_leg_steps": [
+      16.457272573263257,
+      12.822112068587158
+    ],
+    "old_upper_steps": [
+      8.426907707077804,
+      1.472715357423532
+    ],
+    "new_upper_steps": [
+      7.034349854888181,
+      1.867109111292751
+    ],
+    "target": "G2NR_SPRINT-S_RUNL.MAN",
+    "frames": 41,
+    "prefix_frames": 25,
+    "ik_max_mm": 1.664854851506445e-12,
+    "source_sha256": "cc316cd24e84accc75d1ec1b377883e2d59620713f07a5f32442fea2f1289cd4",
+    "output_sha256": "7bb68d6c82111a2a2d2a08200db09b35d446a7782c2106ac2443c29804a9b7eb",
+    "target_sha256": "ba8aff5001d06d2d093dbdf8835cdb135cbb31a6dbf1fb6c0a2c22138f2d9146",
+    "changed_nodes": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      8,
+      9,
+      10,
+      15,
+      16,
+      17,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33
+    ],
+    "socket_rot_delta_max_deg": 0.0,
+    "clearance_suffix_mm": {
+      "L_arm_body": [
+        59.50991531180029,
+        51.364580297992774,
+        32.25,
+        32.0
+      ],
+      "R_arm_body": [
+        56.157466523579636,
+        44.9838564550248,
+        31.125,
+        35.75
+      ],
+      "shin_boots": [
+        29.82597115779365,
+        32.52589949334996,
+        30.625,
+        30.875
+      ],
+      "L_boot_other_leg": [
+        29.82597115779365,
+        32.52589949334996,
+        30.625,
+        30.875
+      ],
+      "R_boot_other_leg": [
+        54.54357448075045,
+        43.94945995556574,
+        31.75,
+        30.9375
+      ]
+    },
+    "prefix_sha256": "44feda4d741f0b0675457376d352954eefafe635a2c0dcf918730e8da91b371c",
+    "root_sha256": "0a8e62d698671ac0399e65c22e30d0de3566bb6e3fa0d1174902538d41f25f6d",
+    "original_non_pelvis_translation_sha256": "53b6ebbcfa1ab676fff310e64bc86e8bb441ca41d4ab13bc10edb91c3bad395a"
+  },
+  "G2NR_SPRINT_LCLIMB-T_RUN_2_RUNL.MAN": {
+    "floors_old_mm": [
+      -0.7467487653290306,
+      -0.7467487653290306
+    ],
+    "floors_new_mm": [
+      -0.7186778840585362,
+      -0.7186778840585362
+    ],
+    "contacts": [
+      {
+        "side": 0,
+        "from_key": 0.0,
+        "to_key": 1.0625,
+        "old_mm": 13.082096484934668,
+        "new_mm": 13.076144168780115,
+        "min_floor_old_mm": -0.5308524666031644,
+        "min_floor_new_mm": -0.5308524666031644,
+        "max_world_sole_delta_mm": 0.006397380784530184
+      },
+      {
+        "side": 1,
+        "from_key": 0.0,
+        "to_key": 12.1875,
+        "old_mm": 1.5838390950847867,
+        "new_mm": 1.8484329791711938,
+        "min_floor_old_mm": -0.7467487653290306,
+        "min_floor_new_mm": -0.7186778840585362,
+        "max_world_sole_delta_mm": 0.37765955691473346
+      }
+    ],
+    "seam_pos_mm": 0.07617021579472857,
+    "seam_rot_deg": 0.0,
+    "seam_last_interval_error_deg": 0.0,
+    "seam_step_jump_deg": 3.8906649133390423,
+    "old_leg_steps": [
+      15.862965369122538,
+      22.12619781461761
+    ],
+    "new_leg_steps": [
+      13.70926204298629,
+      19.646476471469747
+    ],
+    "old_upper_steps": [
+      5.419254467505832,
+      1.7605566703363962
+    ],
+    "new_upper_steps": [
+      7.034349854888181,
+      2.480331952695884
+    ],
+    "target": "G2NR_SPRINT-S_RUNL.MAN",
+    "frames": 18,
+    "prefix_frames": 2,
+    "ik_max_mm": 1.3677947663381929e-12,
+    "source_sha256": "79b02146edbc2e681729849eded3d793f83d3700d8eebe71a20eb2235b7d24f2",
+    "output_sha256": "252548b97e0daa25b4db309d3676bdd4be10290dd060f823902b1badf4d0c6f0",
+    "target_sha256": "ba8aff5001d06d2d093dbdf8835cdb135cbb31a6dbf1fb6c0a2c22138f2d9146",
+    "changed_nodes": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      8,
+      9,
+      10,
+      15,
+      16,
+      17,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      30,
+      31,
+      32
+    ],
+    "socket_rot_delta_max_deg": 0.26695611359867366,
+    "clearance_suffix_mm": {
+      "L_arm_body": [
+        72.32190709923846,
+        53.65426724695722,
+        11.75,
+        16.0
+      ],
+      "R_arm_body": [
+        87.02058576494775,
+        60.48576257397137,
+        7.0,
+        13.0
+      ],
+      "shin_boots": [
+        11.99542583376479,
+        12.00849754995724,
+        1.75,
+        1.75
+      ],
+      "L_boot_other_leg": [
+        11.99542583376479,
+        12.00849754995724,
+        1.75,
+        1.75
+      ],
+      "R_boot_other_leg": [
+        11.99542583376479,
+        12.00849754995724,
+        1.75,
+        1.75
+      ]
+    },
+    "prefix_sha256": "17561fe71cd1f7f6a783d4912fd4a403acd963a30b4afc8a0486de3ce12dac34",
+    "root_sha256": "9d5879a03a6c709b5d25db84f7ba4f66645175c9654f13f221c3d2e0ada35b0c",
+    "original_non_pelvis_translation_sha256": "68fcda76458cad73a8604e81b7b4f4984ff8a933a2479ab7172f2f5a4bfbf021"
+  },
+  "G2NR_SPRINT_MCLIMB-T_RUN_2_RUNL.MAN": {
+    "floors_old_mm": [
+      -0.8751307158871313,
+      -0.8751307158871313
+    ],
+    "floors_new_mm": [
+      -0.8814383532584458,
+      -0.8814383532584458
+    ],
+    "contacts": [
+      {
+        "side": 1,
+        "from_key": 0.0,
+        "to_key": 14.625,
+        "old_mm": 4.258889914813782,
+        "new_mm": 4.022316516237597,
+        "min_floor_old_mm": -0.8751307158871313,
+        "min_floor_new_mm": -0.8814383532584458,
+        "max_world_sole_delta_mm": 0.9330188591205824
+      }
+    ],
+    "seam_pos_mm": 0.047473535256099625,
+    "seam_rot_deg": 0.0,
+    "seam_last_interval_error_deg": 0.0,
+    "seam_step_jump_deg": 3.8906649133390423,
+    "old_leg_steps": [
+      16.470005951830682,
+      22.703975787827638
+    ],
+    "new_leg_steps": [
+      16.466203208709228,
+      21.98024126635864
+    ],
+    "old_upper_steps": [
+      5.597263080203704,
+      1.9150868803822574
+    ],
+    "new_upper_steps": [
+      7.034349854888181,
+      2.907533690410873
+    ],
+    "target": "G2NR_SPRINT-S_RUNL.MAN",
+    "frames": 20,
+    "prefix_frames": 4,
+    "ik_max_mm": 1.1223426809388082e-12,
+    "source_sha256": "f83262afc6bfdcbf1b49e3e9e317feb419393f5c448ce6871206ff088c53f4d8",
+    "output_sha256": "5b9f710f048118ca76020780f514b3edbb297eb6ca6d51ce4d83327c83801399",
+    "target_sha256": "ba8aff5001d06d2d093dbdf8835cdb135cbb31a6dbf1fb6c0a2c22138f2d9146",
+    "changed_nodes": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      8,
+      9,
+      10,
+      15,
+      16,
+      17,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      30,
+      31,
+      32
+    ],
+    "socket_rot_delta_max_deg": 0.28130952593192904,
+    "clearance_suffix_mm": {
+      "L_arm_body": [
+        76.12378407344902,
+        53.67472074939539,
+        9.0,
+        18.0
+      ],
+      "R_arm_body": [
+        86.86882270180982,
+        62.053009157129665,
+        6.0,
+        15.0
+      ],
+      "shin_boots": [
+        49.6907808767065,
+        35.518752237893416,
+        15.0,
+        15.0
+      ],
+      "L_boot_other_leg": [
+        80.89120549623505,
+        80.89120549623505,
+        3.0,
+        3.0
+      ],
+      "R_boot_other_leg": [
+        65.71631708458357,
+        65.71631708458357,
+        3.0,
+        3.0
+      ]
+    },
+    "prefix_sha256": "f058136d1a204858e5315a81b27d1050886d4f4d5a3f370990846eb690fa603f",
+    "root_sha256": "5f07b0cc208e62602248183d8ef2004082adc376abb70a170edeb3bb83f31de7",
+    "original_non_pelvis_translation_sha256": "02e1f785c25462768673996d716aef923828f79028e37aa2942ad0636cd156d5"
+  },
+  "G2NR_SPRINT_MFALL-T_FALLDN_2_RUNL.MAN": {
+    "floors_old_mm": [
+      0.5278205826786575,
+      0.5278205826786575
+    ],
+    "floors_new_mm": [
+      0.5278205826786575,
+      0.5278205826786575
+    ],
+    "contacts": [
+      {
+        "side": 0,
+        "from_key": 25.75,
+        "to_key": 33.3125,
+        "old_mm": 4.639350056685334,
+        "new_mm": 4.639350056685334,
+        "min_floor_old_mm": 1.0951307018296852,
+        "min_floor_new_mm": 1.0951307018296852,
+        "max_world_sole_delta_mm": 0.0
+      },
+      {
+        "side": 1,
+        "from_key": 35.6875,
+        "to_key": 40.1875,
+        "old_mm": 2.4663175400530966,
+        "new_mm": 2.4663175400530966,
+        "min_floor_old_mm": 0.5278205826786575,
+        "min_floor_new_mm": 0.5278205826786575,
+        "max_world_sole_delta_mm": 0.0
+      }
+    ],
+    "seam_pos_mm": 0.09885291352686737,
+    "seam_rot_deg": 0.0,
+    "seam_last_interval_error_deg": 0.0,
+    "seam_step_jump_deg": 3.8906649133390423,
+    "old_leg_steps": [
+      16.037769751335645,
+      25.211724061374113
+    ],
+    "new_leg_steps": [
+      18.832394137735456,
+      25.256288853159578
+    ],
+    "old_upper_steps": [
+      13.221305574140798,
+      3.5320304417908432
+    ],
+    "new_upper_steps": [
+      12.778344150772657,
+      2.677772194689449
+    ],
+    "target": "G2NR_SPRINT-S_MAGRUNL.MAN",
+    "frames": 49,
+    "prefix_frames": 33,
+    "ik_max_mm": 9.03151247576244e-13,
+    "source_sha256": "9931cfcecd950b3f2bcb0f4a23e1ef6103080b674867492c8affff3433896057",
+    "output_sha256": "9072843a99f665f2b29dcef4b036119bc40dd685b2dc1efdee86112604b4996a",
+    "target_sha256": "f52f559474eb022a8ce549be7f74b581cced1271a7846f25b5d1aed88d918afa",
+    "changed_nodes": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      8,
+      9,
+      10,
+      15,
+      16,
+      17,
+      18,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33
+    ],
+    "socket_rot_delta_max_deg": 0.0,
+    "clearance_suffix_mm": {
+      "L_arm_body": [
+        56.5593494464934,
+        52.965691685109434,
+        34.0625,
+        34.5
+      ],
+      "R_arm_body": [
+        79.01502435723594,
+        79.09040177201507,
+        34.0,
+        33.0
+      ],
+      "shin_boots": [
+        0.0,
+        0.0,
+        32.0,
+        32.0
+      ],
+      "L_boot_other_leg": [
+        0.0,
+        0.0,
+        33.0,
+        33.0
+      ],
+      "R_boot_other_leg": [
+        0.0,
+        0.0,
+        32.0,
+        32.0
+      ]
+    },
+    "prefix_sha256": "ec7f395c1133439507c527af445b1e9ee57fede21aea0b091c570e42ab267755",
+    "root_sha256": "3912808ce97f336499902fe96953b331ff51b6b1339d08461da9869d42152dba",
+    "original_non_pelvis_translation_sha256": "1746d1d482e6765a0f599f6309822222714d4b79643cad8470b5b0d6e6349f3a"
+  }
+}

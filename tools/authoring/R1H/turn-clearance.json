@@ -1,0 +1,444 @@
+[
+  {
+    "mode": "RUN",
+    "rates": [
+      -145,
+      -145,
+      -145
+    ],
+    "weight": 1,
+    "floor_mm": 0.8848991486665447,
+    "legs_clearance_mm": 3.6825422375459054,
+    "left_hand_clearance_mm": 52.33671076994963,
+    "right_hand_clearance_mm": 66.72521758142472
+  },
+  {
+    "mode": "RUN",
+    "rates": [
+      -110,
+      -110,
+      -110
+    ],
+    "weight": 1,
+    "floor_mm": 0.9354792734446349,
+    "legs_clearance_mm": 5.845816909991001,
+    "left_hand_clearance_mm": 55.76662037073878,
+    "right_hand_clearance_mm": 62.90524649792009
+  },
+  {
+    "mode": "RUN",
+    "rates": [
+      -75,
+      -75,
+      -75
+    ],
+    "weight": 1,
+    "floor_mm": 1.0818591422155244,
+    "legs_clearance_mm": 7.490960296692949,
+    "left_hand_clearance_mm": 55.11447279410021,
+    "right_hand_clearance_mm": 59.11787502470489
+  },
+  {
+    "mode": "RUN",
+    "rates": [
+      -50,
+      -50,
+      -50
+    ],
+    "weight": 1,
+    "floor_mm": 0.9126932336365101,
+    "legs_clearance_mm": 9.16263021944982,
+    "left_hand_clearance_mm": 51.27178035618148,
+    "right_hand_clearance_mm": 54.51820733684577
+  },
+  {
+    "mode": "RUN",
+    "rates": [
+      -30,
+      -30,
+      -30
+    ],
+    "weight": 1,
+    "floor_mm": 1.1019378791914392,
+    "legs_clearance_mm": 10.684357044645443,
+    "left_hand_clearance_mm": 48.2068122281671,
+    "right_hand_clearance_mm": 50.83962557152506
+  },
+  {
+    "mode": "RUN",
+    "rates": [
+      0,
+      0,
+      0
+    ],
+    "weight": 1,
+    "floor_mm": 0.5982168834935386,
+    "legs_clearance_mm": 10.80474248140009,
+    "left_hand_clearance_mm": 42.81719151554968,
+    "right_hand_clearance_mm": 44.26865569197861
+  },
+  {
+    "mode": "RUN",
+    "rates": [
+      30,
+      30,
+      30
+    ],
+    "weight": 1,
+    "floor_mm": 0.9924927418686558,
+    "legs_clearance_mm": 8.986454399291896,
+    "left_hand_clearance_mm": 49.23799087446325,
+    "right_hand_clearance_mm": 49.66570919331652
+  },
+  {
+    "mode": "RUN",
+    "rates": [
+      50,
+      50,
+      50
+    ],
+    "weight": 1,
+    "floor_mm": 0.8619473177456882,
+    "legs_clearance_mm": 7.79574046541325,
+    "left_hand_clearance_mm": 52.837513074992,
+    "right_hand_clearance_mm": 50.85494532519537
+  },
+  {
+    "mode": "RUN",
+    "rates": [
+      75,
+      75,
+      75
+    ],
+    "weight": 1,
+    "floor_mm": 0.9181451746123415,
+    "legs_clearance_mm": 6.36930007485791,
+    "left_hand_clearance_mm": 57.34987979464855,
+    "right_hand_clearance_mm": 51.83757772495383
+  },
+  {
+    "mode": "RUN",
+    "rates": [
+      110,
+      110,
+      110
+    ],
+    "weight": 1,
+    "floor_mm": 0.8180139025357747,
+    "legs_clearance_mm": 5.153843619805432,
+    "left_hand_clearance_mm": 61.052502195437974,
+    "right_hand_clearance_mm": 52.599979756501305
+  },
+  {
+    "mode": "RUN",
+    "rates": [
+      145,
+      145,
+      145
+    ],
+    "weight": 1,
+    "floor_mm": 0.8140081843489178,
+    "legs_clearance_mm": 3.551997285989935,
+    "left_hand_clearance_mm": 64.76544696731,
+    "right_hand_clearance_mm": 50.36480608328865
+  },
+  {
+    "mode": "RUN",
+    "rates": [
+      145,
+      75,
+      30
+    ],
+    "weight": 0.5,
+    "floor_mm": -0.6300584954685107,
+    "legs_clearance_mm": 6.832366201054127,
+    "left_hand_clearance_mm": 50.143943629814316,
+    "right_hand_clearance_mm": 50.11819380517139
+  },
+  {
+    "mode": "RUN",
+    "rates": [
+      -145,
+      -75,
+      -30
+    ],
+    "weight": 0.5,
+    "floor_mm": -0.7413918737942282,
+    "legs_clearance_mm": 7.960488213289826,
+    "left_hand_clearance_mm": 48.952498577128395,
+    "right_hand_clearance_mm": 51.76439276839833
+  },
+  {
+    "mode": "RUN",
+    "rates": [
+      75,
+      30,
+      -30
+    ],
+    "weight": 0.25,
+    "floor_mm": 0.417196242335649,
+    "legs_clearance_mm": 9.674433452217045,
+    "left_hand_clearance_mm": 44.55308904135642,
+    "right_hand_clearance_mm": 45.65464494125664
+  },
+  {
+    "mode": "RUN",
+    "rates": [
+      -75,
+      -30,
+      30
+    ],
+    "weight": 0.25,
+    "floor_mm": 0.4857825950028172,
+    "legs_clearance_mm": 11.580873119411654,
+    "left_hand_clearance_mm": 44.21914982095912,
+    "right_hand_clearance_mm": 46.014506034261146
+  },
+  {
+    "mode": "RUN",
+    "rates": [
+      145,
+      -145,
+      -145
+    ],
+    "weight": 1,
+    "floor_mm": 0.8140081843489178,
+    "legs_clearance_mm": 3.551997285989935,
+    "left_hand_clearance_mm": 52.85249831999828,
+    "right_hand_clearance_mm": 66.72521758142481
+  },
+  {
+    "mode": "RUN",
+    "rates": [
+      -145,
+      145,
+      145
+    ],
+    "weight": 1,
+    "floor_mm": 0.8848991486665447,
+    "legs_clearance_mm": 3.6825422375459054,
+    "left_hand_clearance_mm": 64.76544696731001,
+    "right_hand_clearance_mm": 50.770728421076356
+  },
+  {
+    "mode": "MAGRUN",
+    "rates": [
+      -145,
+      -145,
+      -145
+    ],
+    "weight": 1,
+    "floor_mm": 0.8848991486665447,
+    "legs_clearance_mm": 3.6825422375459054,
+    "left_hand_clearance_mm": 53.41649888560849,
+    "right_hand_clearance_mm": 93.1903113893303
+  },
+  {
+    "mode": "MAGRUN",
+    "rates": [
+      -110,
+      -110,
+      -110
+    ],
+    "weight": 1,
+    "floor_mm": 0.9354792734446349,
+    "legs_clearance_mm": 5.845816909991001,
+    "left_hand_clearance_mm": 57.732606528101954,
+    "right_hand_clearance_mm": 94.05787422273698
+  },
+  {
+    "mode": "MAGRUN",
+    "rates": [
+      -75,
+      -75,
+      -75
+    ],
+    "weight": 1,
+    "floor_mm": 1.0818591422155244,
+    "legs_clearance_mm": 7.490960296692949,
+    "left_hand_clearance_mm": 55.95878229167504,
+    "right_hand_clearance_mm": 94.9745052637981
+  },
+  {
+    "mode": "MAGRUN",
+    "rates": [
+      -50,
+      -50,
+      -50
+    ],
+    "weight": 1,
+    "floor_mm": 0.9126932336365101,
+    "legs_clearance_mm": 9.16263021944982,
+    "left_hand_clearance_mm": 52.08693586266275,
+    "right_hand_clearance_mm": 96.16625027855031
+  },
+  {
+    "mode": "MAGRUN",
+    "rates": [
+      -30,
+      -30,
+      -30
+    ],
+    "weight": 1,
+    "floor_mm": 1.1019378791914392,
+    "legs_clearance_mm": 10.684357044645443,
+    "left_hand_clearance_mm": 48.99567468717578,
+    "right_hand_clearance_mm": 97.1611931376018
+  },
+  {
+    "mode": "MAGRUN",
+    "rates": [
+      0,
+      0,
+      0
+    ],
+    "weight": 1,
+    "floor_mm": 0.5982168834935386,
+    "legs_clearance_mm": 10.80474248140009,
+    "left_hand_clearance_mm": 43.6300699655406,
+    "right_hand_clearance_mm": 99.07448372587142
+  },
+  {
+    "mode": "MAGRUN",
+    "rates": [
+      30,
+      30,
+      30
+    ],
+    "weight": 1,
+    "floor_mm": 0.9924927418686558,
+    "legs_clearance_mm": 8.986454399291896,
+    "left_hand_clearance_mm": 50.05718953869895,
+    "right_hand_clearance_mm": 101.14107562612898
+  },
+  {
+    "mode": "MAGRUN",
+    "rates": [
+      50,
+      50,
+      50
+    ],
+    "weight": 1,
+    "floor_mm": 0.8619473177456882,
+    "legs_clearance_mm": 7.79574046541325,
+    "left_hand_clearance_mm": 53.54075069356047,
+    "right_hand_clearance_mm": 102.4252768963418
+  },
+  {
+    "mode": "MAGRUN",
+    "rates": [
+      75,
+      75,
+      75
+    ],
+    "weight": 1,
+    "floor_mm": 0.9181451746123415,
+    "legs_clearance_mm": 6.36930007485791,
+    "left_hand_clearance_mm": 57.926592111765686,
+    "right_hand_clearance_mm": 104.07034637644347
+  },
+  {
+    "mode": "MAGRUN",
+    "rates": [
+      110,
+      110,
+      110
+    ],
+    "weight": 1,
+    "floor_mm": 0.8180139025357747,
+    "legs_clearance_mm": 5.153843619805432,
+    "left_hand_clearance_mm": 61.75764888067887,
+    "right_hand_clearance_mm": 105.60748558205248
+  },
+  {
+    "mode": "MAGRUN",
+    "rates": [
+      145,
+      145,
+      145
+    ],
+    "weight": 1,
+    "floor_mm": 0.8140081843489178,
+    "legs_clearance_mm": 3.551997285989935,
+    "left_hand_clearance_mm": 65.5909357295546,
+    "right_hand_clearance_mm": 107.17407269024366
+  },
+  {
+    "mode": "MAGRUN",
+    "rates": [
+      145,
+      75,
+      30
+    ],
+    "weight": 0.5,
+    "floor_mm": -0.6300584954685107,
+    "legs_clearance_mm": 6.832366201054127,
+    "left_hand_clearance_mm": 50.872586748816346,
+    "right_hand_clearance_mm": 101.51342912858797
+  },
+  {
+    "mode": "MAGRUN",
+    "rates": [
+      -145,
+      -75,
+      -30
+    ],
+    "weight": 0.5,
+    "floor_mm": -0.7413918737942282,
+    "legs_clearance_mm": 7.960488213289826,
+    "left_hand_clearance_mm": 49.788768562603195,
+    "right_hand_clearance_mm": 96.95428267362031
+  },
+  {
+    "mode": "MAGRUN",
+    "rates": [
+      75,
+      30,
+      -30
+    ],
+    "weight": 0.25,
+    "floor_mm": 0.417196242335649,
+    "legs_clearance_mm": 9.674433452217045,
+    "left_hand_clearance_mm": 45.26291526606933,
+    "right_hand_clearance_mm": 99.58216546676198
+  },
+  {
+    "mode": "MAGRUN",
+    "rates": [
+      -75,
+      -30,
+      30
+    ],
+    "weight": 0.25,
+    "floor_mm": 0.4857825950028172,
+    "legs_clearance_mm": 11.580873119411654,
+    "left_hand_clearance_mm": 44.9771261367552,
+    "right_hand_clearance_mm": 98.58680381275748
+  },
+  {
+    "mode": "MAGRUN",
+    "rates": [
+      145,
+      -145,
+      -145
+    ],
+    "weight": 1,
+    "floor_mm": 0.8140081843489178,
+    "legs_clearance_mm": 3.551997285989935,
+    "left_hand_clearance_mm": 53.641399470317275,
+    "right_hand_clearance_mm": 93.19031138933036
+  },
+  {
+    "mode": "MAGRUN",
+    "rates": [
+      -145,
+      145,
+      145
+    ],
+    "weight": 1,
+    "floor_mm": 0.8848991486665447,
+    "legs_clearance_mm": 3.6825422375459054,
+    "left_hand_clearance_mm": 65.59093572955464,
+    "right_hand_clearance_mm": 107.17407269024342
+  }
+]

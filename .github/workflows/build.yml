@@ -1,7 +1,7 @@
 name: Build G2NRSprint
 on:
   push:
-    branches: [main, feat/highclimb-c3, diag/highclimb-transition, feat/midclimb-m2, feat/lowclimb-l2, feat/turn-t2, feat/sprint-r3, fix/potion-r3, fix/r3-release, feat/r1b-run, diag/u2-r1b]
+    branches: [main, feat/highclimb-c3, diag/highclimb-transition, feat/midclimb-m2, feat/lowclimb-l2, feat/turn-t2, feat/sprint-r3, fix/potion-r3, fix/r3-release, feat/r1b-run, diag/u2-r1b, feat/r1h-run]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -15,7 +15,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python tools/package.py --check
-      - run: python tests/r1b_assets.py
+      - run: python tests/r1h_assets.py
       - run: g++ -std=c++17 -Wall -Wextra -Werror tests/u2_trace.cpp -o /tmp/u2-trace && /tmp/u2-trace
       - run: python tests/u2_analyzer.py
       - run: g++ -std=c++17 -Wall -Wextra -Werror tests/state.cpp -o /tmp/sprint-state && /tmp/sprint-state
