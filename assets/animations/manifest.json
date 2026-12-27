@@ -1,60 +1,60 @@
 {
-  "version": "0.4.27",
+  "version": "0.4.28",
   "entries": [
     {
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT-S_MAGRUNL.MAN",
       "file": "G2NR_SPRINT-S_MAGRUNL.MAN",
       "size": 13834,
-      "sha256": "f52f559474eb022a8ce549be7f74b581cced1271a7846f25b5d1aed88d918afa",
+      "sha256": "628c018dffacc55be1513f87b22affc631045689c2467853f2eb44f02cc5ee11",
       "attributes": 32
     },
     {
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT-S_RUNL.MAN",
       "file": "G2NR_SPRINT-S_RUNL.MAN",
       "size": 13822,
-      "sha256": "ba8aff5001d06d2d093dbdf8835cdb135cbb31a6dbf1fb6c0a2c22138f2d9146",
+      "sha256": "bf952de98fe394e3c663c32f1d0348d0b9f763eb12cbec0aa3db67bc461224ed",
       "attributes": 32
     },
     {
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT-T_MAGRUNL_2_MAGRUN.MAN",
       "file": "G2NR_SPRINT-T_MAGRUNL_2_MAGRUN.MAN",
       "size": 10996,
-      "sha256": "88e7ba0521378699cff12a0cb487c3bdbc9420878dc82518b613579c8f98f9c5",
+      "sha256": "f7d0029f0b15bad2c0d111f98f431708d1d369eb5edf6725f5529b2e2bd4847f",
       "attributes": 32
     },
     {
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT-T_MAGRUNR_2_MAGRUN.MAN",
       "file": "G2NR_SPRINT-T_MAGRUNR_2_MAGRUN.MAN",
       "size": 10996,
-      "sha256": "7ed277bbe15ec024d867cc86b2dcd1cd1fd2f7c6bea41cedf4c4b93e23ae681f",
+      "sha256": "1c480e42764ff5cd9655b88cf2e3170ccfa49325dcb1c6a44b960cd7a91c3c77",
       "attributes": 32
     },
     {
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT-T_MAGRUN_2_MAGRUNL.MAN",
       "file": "G2NR_SPRINT-T_MAGRUN_2_MAGRUNL.MAN",
       "size": 7324,
-      "sha256": "468d6b6fd9020c2e126ea5e5c05505edc09ec466abc541f9a4b24c592c6f5664",
+      "sha256": "ca5fce22ea56907a57f90413ba7f99a15a263a5b080c389657ea9776d91ffdda",
       "attributes": 32
     },
     {
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT-T_RUNL_2_RUN.MAN",
       "file": "G2NR_SPRINT-T_RUNL_2_RUN.MAN",
       "size": 10978,
-      "sha256": "5d4bbaf5b087fa057d8c300a98d6042a0ac4ccdf2587b86a396b8239eaa5b788",
+      "sha256": "b38900029737db6b4f9fbbc3f97779dea568b141a4bc23c226454fd4181cd2eb",
       "attributes": 32
     },
     {
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT-T_RUNR_2_RUN.MAN",
       "file": "G2NR_SPRINT-T_RUNR_2_RUN.MAN",
       "size": 10978,
-      "sha256": "11d8ca5c825ac268b85970fa9618ccc80a59256e8c9d24f1cd3e0055f9c4994b",
+      "sha256": "0ef915eb1ab0194548331495539bcc9748e6b96cd90eb1aa0c4168a38469f385",
       "attributes": 32
     },
     {
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT-T_RUN_2_RUNL.MAN",
       "file": "G2NR_SPRINT-T_RUN_2_RUNL.MAN",
       "size": 7306,
-      "sha256": "f764b16ac924c2ea44e11c8e891dd14458f2cb42f5580efe33bfa643184d2067",
+      "sha256": "d7b474070d34e6fff888b5008640ad0e5fd1a2edf3a26fceb9692a674b64f581",
       "attributes": 32
     },
     {
@@ -75,7 +75,7 @@
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_FALL-T_FALLDN_2_RUNL.MAN",
       "file": "G2NR_SPRINT_FALL-T_FALLDN_2_RUNL.MAN",
       "size": 20366,
-      "sha256": "2d580f1c64a3d51bca9fbd16778fe23ef8c43fb840cbc726776ab084158205b3",
+      "sha256": "65cb0f660a73bbc558f3463afe8f919820786fcdea3529b9b0e008894a4c9c97",
       "attributes": 32
     },
     {
@@ -96,14 +96,14 @@
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_LAND-T_JUMP_2_MAGRUNL.MAN",
       "file": "G2NR_SPRINT_LAND-T_JUMP_2_MAGRUNL.MAN",
       "size": 17110,
-      "sha256": "088b517395f271101e0a4673457d0aba525d84423d7faa7eaf4cbff29393b418",
+      "sha256": "f7ef0962e02d59a638476cdd6c6226bed7f8f86d3353505cc7c061c996c80a4b",
       "attributes": 32
     },
     {
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_LAND-T_JUMP_2_RUNL.MAN",
       "file": "G2NR_SPRINT_LAND-T_JUMP_2_RUNL.MAN",
       "size": 17098,
-      "sha256": "7bb68d6c82111a2a2d2a08200db09b35d446a7782c2106ac2443c29804a9b7eb",
+      "sha256": "3d9e4c5b0136b5e6f532819ffe189cd672f8e2f7d499951a9ff7ad80a48733b9",
       "attributes": 32
     },
     {
@@ -124,7 +124,7 @@
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_MFALL-T_FALLDN_2_RUNL.MAN",
       "file": "G2NR_SPRINT_MFALL-T_FALLDN_2_RUNL.MAN",
       "size": 20374,
-      "sha256": "9072843a99f665f2b29dcef4b036119bc40dd685b2dc1efdee86112604b4996a",
+      "sha256": "6f1e8eab4aba52b585037e71896faeaa85c48bc90932d9ad67a3df3fb19ef107",
       "attributes": 32
     },
     {
@@ -187,7 +187,7 @@
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_CLIMB-T_RUN_2_RUNL.MAN",
       "file": "G2NR_SPRINT_CLIMB-T_RUN_2_RUNL.MAN",
       "size": 14650,
-      "sha256": "850203553a6b525629d3fc85a5515ba62286a4794d46fef878daa6f4adddd7ba",
+      "sha256": "a22b150f2d2d4c783beb9b0d14644bbdd05ef3715fa755c090f8c24074746a42",
       "attributes": 32
     },
     {
@@ -215,7 +215,7 @@
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_MCLIMB-T_RUN_2_RUNL.MAN",
       "file": "G2NR_SPRINT_MCLIMB-T_RUN_2_RUNL.MAN",
       "size": 8532,
-      "sha256": "5b9f710f048118ca76020780f514b3edbb297eb6ca6d51ce4d83327c83801399",
+      "sha256": "752120f2727d535337442e642d223c1807e5f9b2ed1afcf4fc262241c6a306d4",
       "attributes": 32
     },
     {
@@ -243,7 +243,7 @@
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_LCLIMB-T_RUN_2_RUNL.MAN",
       "file": "G2NR_SPRINT_LCLIMB-T_RUN_2_RUNL.MAN",
       "size": 7716,
-      "sha256": "252548b97e0daa25b4db309d3676bdd4be10290dd060f823902b1badf4d0c6f0",
+      "sha256": "dcae0f93b903ccbd83dc44b14a944e33982b9793669aa81b51dd2a9f5269fef7",
       "attributes": 32
     },
     {

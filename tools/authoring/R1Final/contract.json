@@ -1,0 +1,232 @@
+{
+  "baseline_commit": "807e28dab8184599e6d4047f5f11afee5ea4e909",
+  "unchanged": {
+    "G2NR_SPRINT.MDH": "d85be6b4415c0c277817d42dfab66127aaba166caba6fe1b10c46cb36b555a72",
+    "G2NR_SPRINT.MSB": "8835d56a89e1dfe24f1b268d3605f1d33c50fd1fc33ba55b442cb048997f38dd",
+    "G2NR_SPRINT_FALL.MDH": "d85be6b4415c0c277817d42dfab66127aaba166caba6fe1b10c46cb36b555a72",
+    "G2NR_SPRINT_FALL.MSB": "fa6caabe98d5d170448a66b525362a5606ced5b068c5327f9b7529d4fc4f7cae",
+    "G2NR_SPRINT_LAND.MDH": "d85be6b4415c0c277817d42dfab66127aaba166caba6fe1b10c46cb36b555a72",
+    "G2NR_SPRINT_LAND.MSB": "bdebb734a5b979578ffdf6eed4a0894b403eb5464ec66ba4ed7274d37f062ce1",
+    "G2NR_SPRINT_MFALL.MDH": "d85be6b4415c0c277817d42dfab66127aaba166caba6fe1b10c46cb36b555a72",
+    "G2NR_SPRINT_MFALL.MSB": "60c57503b51fb5b14632343b27815daf8e3577cad889829b6916ccdbc5628fc5",
+    "G2NR_SPRINT_WADE-S_WALKWL.MAN": "6e50ed3dccfc7adfb771c0fffbe034ab11c4a48694bb4fe5b495800c7827e281",
+    "G2NR_SPRINT_WADE-T_WALKWL_2_WALK.MAN": "e139b341f11c8daaf360f74a4961a287f2fb81b18deddc2de6ef9bd2709faf73",
+    "G2NR_SPRINT_WADE-T_WALK_2_WALKWL.MAN": "3d0eb971b4bf8767782073b49df9cc5084a19d15642d1c8bfe34becb9839704f",
+    "G2NR_SPRINT_WADE.MDH": "d85be6b4415c0c277817d42dfab66127aaba166caba6fe1b10c46cb36b555a72",
+    "G2NR_SPRINT_WADE.MSB": "45ef40348f5032fa79a56173fdfa7c36b19b0c31ee79bd5bbb121d1d5dddc452",
+    "G2NR_SPRINT_CLIMB-T_HANG_2_STAND.MAN": "6adeded82033a79c6e37a439c4db70b2985802d4be25d230add10ea50246cd9b",
+    "G2NR_SPRINT_CLIMB.MDH": "d85be6b4415c0c277817d42dfab66127aaba166caba6fe1b10c46cb36b555a72",
+    "G2NR_SPRINT_CLIMB.MSB": "2ecced76527a93580ee03b44a08677bc7a166568186edeb405d92138a4f8fe09",
+    "G2NR_SPRINT_MCLIMB-T_JUMPUPMID_2_STAND.MAN": "cc73b6ffea756bf98309324c56e66efb29142fdea7b04595203af9b4a680019f",
+    "G2NR_SPRINT_MCLIMB.MDH": "d85be6b4415c0c277817d42dfab66127aaba166caba6fe1b10c46cb36b555a72",
+    "G2NR_SPRINT_MCLIMB.MSB": "6f9b05dd4d3ff376556f2e8873ab438d95305ce1af19dd4d9889dd63c548285a",
+    "G2NR_SPRINT_LCLIMB-T_JUMPUPLOW_2_STAND.MAN": "e154fd6718704577e747e9f24c8f72f2d8cfe620d2b627547a3a2a8550c2cbe0",
+    "G2NR_SPRINT_LCLIMB.MDH": "d85be6b4415c0c277817d42dfab66127aaba166caba6fe1b10c46cb36b555a72",
+    "G2NR_SPRINT_LCLIMB.MSB": "884661aebe95f8abbf54a9eb2afb5c6723672e7775124ecfe455a906b31bcb8e",
+    "G2NR_SPRINT_R3-S_MAGRUNL.MAN": "9411de4ed1075aef72ef07ba367faf8e443c8f355e1cb6861be17cdbbf2eed1d",
+    "G2NR_SPRINT_R3-S_RUNL.MAN": "13a34b3504ff96ca3bad9f6d49b86bbabe78ce7e768a4d2b3ad2ce27f77bd9c9",
+    "G2NR_SPRINT_R3-T_MAGRUNL_2_MAGRUN.MAN": "c3d9c10791143c37c117f96131ed74c79c7650c1198f0f988830bd8c2460d756",
+    "G2NR_SPRINT_R3-T_MAGRUNR_2_MAGRUN.MAN": "04a56357a1f5897b0c6c87a0289ea1edf60597601a5ce48c94647d295fe2f5f7",
+    "G2NR_SPRINT_R3-T_MAGRUN_2_MAGRUNL.MAN": "7137990f47bc62898abc333c84e9b61ee788e46f262406022cc094460cab1aa5",
+    "G2NR_SPRINT_R3-T_RUNL_2_RUN.MAN": "b81a4d6e415cdd5492efc5489d8b6502b66eb60b1003ed9957858e26d78efc26",
+    "G2NR_SPRINT_R3-T_RUNR_2_RUN.MAN": "10a888df585d271342e7ba157d0059c04545a6bf1eb57f7c7b2d6b7549ece185",
+    "G2NR_SPRINT_R3-T_RUN_2_RUNL.MAN": "3367f896220ba0e728a63dc328f9c0e4a81f73c0e063a679741f1e41e090d64d",
+    "G2NR_SPRINT_R3.MDH": "d85be6b4415c0c277817d42dfab66127aaba166caba6fe1b10c46cb36b555a72",
+    "G2NR_SPRINT_R3.MSB": "e525cbe04c7ae1e952145392691584f55610eb9cab5e8f7c5c07a613b4ccf687",
+    "G2NR_SPRINT_R3_CLIMB-T_HANG_2_STAND.MAN": "6635b94db24883bf288e42ec1dac71fd19de5971543c762588b4c6de2536217b",
+    "G2NR_SPRINT_R3_CLIMB-T_RUN_2_RUNL.MAN": "8f99307bbaf56ff677b46b6d7d95640a1f084011b25f610a123ebba1137b082d",
+    "G2NR_SPRINT_R3_CLIMB.MDH": "d85be6b4415c0c277817d42dfab66127aaba166caba6fe1b10c46cb36b555a72",
+    "G2NR_SPRINT_R3_CLIMB.MSB": "25c5b0291af146b7e80a74e102967fc0ee8a01426fd253f083adfb39c0ebb46b",
+    "G2NR_SPRINT_R3_FALL-T_FALLDN_2_RUNL.MAN": "0b80d54e6d6223d194408c113e2d57943c7a93b5399b87f7503d00c2ffe04ba9",
+    "G2NR_SPRINT_R3_FALL.MDH": "d85be6b4415c0c277817d42dfab66127aaba166caba6fe1b10c46cb36b555a72",
+    "G2NR_SPRINT_R3_FALL.MSB": "f60b2674200391842002b5891e770266b034e6bdb58e77fafaadd35fe12e52dd",
+    "G2NR_SPRINT_R3_LAND-T_JUMP_2_MAGRUNL.MAN": "f9c03d232900152ee608c8476019c3fa679cc174eb4b88cf87971183b1853ac7",
+    "G2NR_SPRINT_R3_LAND-T_JUMP_2_RUNL.MAN": "7799211f89c045d4c71fd6352113a3a4383147aabf48dac80fc74a3469ea6c97",
+    "G2NR_SPRINT_R3_LAND.MDH": "d85be6b4415c0c277817d42dfab66127aaba166caba6fe1b10c46cb36b555a72",
+    "G2NR_SPRINT_R3_LAND.MSB": "1bf25301024ed8bb97e792d713becd062be2c3a3931f3f0735906aa06da0c348",
+    "G2NR_SPRINT_R3_LCLIMB-T_JUMPUPLOW_2_STAND.MAN": "46fd87a0b9cdb74d99ab0738ffa5be60d1180710e5ea797d7ee91882e3d7f5d9",
+    "G2NR_SPRINT_R3_LCLIMB-T_RUN_2_RUNL.MAN": "a201c408852e2d1454982ff504d6ef20425aca0793a5532bc34788459aa35d91",
+    "G2NR_SPRINT_R3_LCLIMB.MDH": "d85be6b4415c0c277817d42dfab66127aaba166caba6fe1b10c46cb36b555a72",
+    "G2NR_SPRINT_R3_LCLIMB.MSB": "be38164cbd949470147c894392eef0ba116531e61512a86e94aad3cf42280864",
+    "G2NR_SPRINT_R3_MCLIMB-T_JUMPUPMID_2_STAND.MAN": "90ba8f40c8d9075d1ec563cc64ba41c330c8184340f61121b31c151cd207e264",
+    "G2NR_SPRINT_R3_MCLIMB-T_RUN_2_RUNL.MAN": "28485483583aa358f402ac9f701d16ba9ef3673701b2de7710a9277f37d71059",
+    "G2NR_SPRINT_R3_MCLIMB.MDH": "d85be6b4415c0c277817d42dfab66127aaba166caba6fe1b10c46cb36b555a72",
+    "G2NR_SPRINT_R3_MCLIMB.MSB": "bcddf695737b16d994872cdb9a76d3f65f2785c6ab05e3097b8a47eb3e936d19",
+    "G2NR_SPRINT_R3_MFALL-T_FALLDN_2_RUNL.MAN": "5f3962f58793ac951fdc08f58c39ce4c2df75254dec9f0cf7e607ae8db9c4e8c",
+    "G2NR_SPRINT_R3_MFALL.MDH": "d85be6b4415c0c277817d42dfab66127aaba166caba6fe1b10c46cb36b555a72",
+    "G2NR_SPRINT_R3_MFALL.MSB": "d6e914b83935689f615802c079ca97b74983f16db53ef7db37fd3e156fb969e6"
+  },
+  "changed": {
+    "G2NR_SPRINT-S_MAGRUNL.MAN": {
+      "sha256": "628c018dffacc55be1513f87b22affc631045689c2467853f2eb44f02cc5ee11",
+      "size": 13834,
+      "root_positions_sha256": "66cd6f2bc01ae4de0999698e9db998576dbce8b329dbe3fd858eb0ecc08459db"
+    },
+    "G2NR_SPRINT-S_RUNL.MAN": {
+      "sha256": "bf952de98fe394e3c663c32f1d0348d0b9f763eb12cbec0aa3db67bc461224ed",
+      "size": 13822,
+      "root_positions_sha256": "66cd6f2bc01ae4de0999698e9db998576dbce8b329dbe3fd858eb0ecc08459db"
+    },
+    "G2NR_SPRINT-T_MAGRUNL_2_MAGRUN.MAN": {
+      "sha256": "f7d0029f0b15bad2c0d111f98f431708d1d369eb5edf6725f5529b2e2bd4847f",
+      "size": 10996,
+      "root_positions_sha256": "9ad017dd39dcec0b76724bf4eb68046da51f40f193e2d3ed389fcc5b799263df"
+    },
+    "G2NR_SPRINT-T_MAGRUNR_2_MAGRUN.MAN": {
+      "sha256": "1c480e42764ff5cd9655b88cf2e3170ccfa49325dcb1c6a44b960cd7a91c3c77",
+      "size": 10996,
+      "root_positions_sha256": "c7dd38797af5c767840ac52895b4097f44820f68f263cdacf51aa32c77bf4e87"
+    },
+    "G2NR_SPRINT-T_MAGRUN_2_MAGRUNL.MAN": {
+      "sha256": "ca5fce22ea56907a57f90413ba7f99a15a263a5b080c389657ea9776d91ffdda",
+      "size": 7324,
+      "root_positions_sha256": "97947b1a652c9d49684bef6dc5d97c0d2133bb99b3fc55a5285ebf06cd33620b"
+    },
+    "G2NR_SPRINT-T_RUNL_2_RUN.MAN": {
+      "sha256": "b38900029737db6b4f9fbbc3f97779dea568b141a4bc23c226454fd4181cd2eb",
+      "size": 10978,
+      "root_positions_sha256": "c7b58a1fd4f733403b847c15e1471c00a3585c456abdd1132773896b7533ef0e"
+    },
+    "G2NR_SPRINT-T_RUNR_2_RUN.MAN": {
+      "sha256": "0ef915eb1ab0194548331495539bcc9748e6b96cd90eb1aa0c4168a38469f385",
+      "size": 10978,
+      "root_positions_sha256": "c7b58a1fd4f733403b847c15e1471c00a3585c456abdd1132773896b7533ef0e"
+    },
+    "G2NR_SPRINT-T_RUN_2_RUNL.MAN": {
+      "sha256": "d7b474070d34e6fff888b5008640ad0e5fd1a2edf3a26fceb9692a674b64f581",
+      "size": 7306,
+      "root_positions_sha256": "32e0b8c7aa98eebca3f70fbc9065534fdc3aac54ab1c86d248cfeb96e93f3ca2"
+    },
+    "G2NR_SPRINT_FALL-T_FALLDN_2_RUNL.MAN": {
+      "sha256": "65cb0f660a73bbc558f3463afe8f919820786fcdea3529b9b0e008894a4c9c97",
+      "size": 20366,
+      "root_sha256": "3912808ce97f336499902fe96953b331ff51b6b1339d08461da9869d42152dba",
+      "prefix_frames": 33,
+      "prefix_sha256": "3926e76c394095e576e71e0a4ec30390a1c42d0f0c983abb52542cb85fd4c2b4"
+    },
+    "G2NR_SPRINT_LAND-T_JUMP_2_MAGRUNL.MAN": {
+      "sha256": "f7ef0962e02d59a638476cdd6c6226bed7f8f86d3353505cc7c061c996c80a4b",
+      "size": 17110,
+      "root_sha256": "0a8e62d698671ac0399e65c22e30d0de3566bb6e3fa0d1174902538d41f25f6d",
+      "prefix_frames": 25,
+      "prefix_sha256": "7ce6fcb98c9577bf82715f9ff9affd3bf8ab801901d62e1b0048c8c39d3584ab"
+    },
+    "G2NR_SPRINT_LAND-T_JUMP_2_RUNL.MAN": {
+      "sha256": "3d9e4c5b0136b5e6f532819ffe189cd672f8e2f7d499951a9ff7ad80a48733b9",
+      "size": 17098,
+      "root_sha256": "0a8e62d698671ac0399e65c22e30d0de3566bb6e3fa0d1174902538d41f25f6d",
+      "prefix_frames": 25,
+      "prefix_sha256": "44feda4d741f0b0675457376d352954eefafe635a2c0dcf918730e8da91b371c"
+    },
+    "G2NR_SPRINT_MFALL-T_FALLDN_2_RUNL.MAN": {
+      "sha256": "6f1e8eab4aba52b585037e71896faeaa85c48bc90932d9ad67a3df3fb19ef107",
+      "size": 20374,
+      "root_sha256": "3912808ce97f336499902fe96953b331ff51b6b1339d08461da9869d42152dba",
+      "prefix_frames": 33,
+      "prefix_sha256": "ec7f395c1133439507c527af445b1e9ee57fede21aea0b091c570e42ab267755"
+    },
+    "G2NR_SPRINT_CLIMB-T_RUN_2_RUNL.MAN": {
+      "sha256": "a22b150f2d2d4c783beb9b0d14644bbdd05ef3715fa755c090f8c24074746a42",
+      "size": 14650,
+      "root_sha256": "20d0e9088e34f10656a3e722c88ee4d333872fbc22fd39518e41f42664825004",
+      "prefix_frames": 19,
+      "prefix_sha256": "3ae6812e618c5556fcbb024d183f13aaf0c487a66f77b072e13fc1fbe8b11180"
+    },
+    "G2NR_SPRINT_MCLIMB-T_RUN_2_RUNL.MAN": {
+      "sha256": "752120f2727d535337442e642d223c1807e5f9b2ed1afcf4fc262241c6a306d4",
+      "size": 8532,
+      "root_sha256": "5f07b0cc208e62602248183d8ef2004082adc376abb70a170edeb3bb83f31de7",
+      "prefix_frames": 4,
+      "prefix_sha256": "f058136d1a204858e5315a81b27d1050886d4f4d5a3f370990846eb690fa603f"
+    },
+    "G2NR_SPRINT_LCLIMB-T_RUN_2_RUNL.MAN": {
+      "sha256": "dcae0f93b903ccbd83dc44b14a944e33982b9793669aa81b51dd2a9f5269fef7",
+      "size": 7716,
+      "root_sha256": "9d5879a03a6c709b5d25db84f7ba4f66645175c9654f13f221c3d2e0ada35b0c",
+      "prefix_frames": 2,
+      "prefix_sha256": "17561fe71cd1f7f6a783d4912fd4a403acd963a30b4afc8a0486de3ce12dac34"
+    }
+  },
+  "seams": {
+    "G2NR_SPRINT-T_MAGRUNL_2_MAGRUN.MAN": {
+      "target": "G2NR_SPRINT-S_MAGRUNL.MAN",
+      "phase": 0,
+      "exit": false,
+      "previous_key": false
+    },
+    "G2NR_SPRINT-T_MAGRUNR_2_MAGRUN.MAN": {
+      "target": "G2NR_SPRINT-S_MAGRUNL.MAN",
+      "phase": 16,
+      "exit": false,
+      "previous_key": false
+    },
+    "G2NR_SPRINT-T_MAGRUN_2_MAGRUNL.MAN": {
+      "target": "G2NR_SPRINT-S_MAGRUNL.MAN",
+      "phase": 0,
+      "exit": true,
+      "previous_key": false
+    },
+    "G2NR_SPRINT-T_RUNL_2_RUN.MAN": {
+      "target": "G2NR_SPRINT-S_RUNL.MAN",
+      "phase": 0,
+      "exit": false,
+      "previous_key": false
+    },
+    "G2NR_SPRINT-T_RUNR_2_RUN.MAN": {
+      "target": "G2NR_SPRINT-S_RUNL.MAN",
+      "phase": 16,
+      "exit": false,
+      "previous_key": false
+    },
+    "G2NR_SPRINT-T_RUN_2_RUNL.MAN": {
+      "target": "G2NR_SPRINT-S_RUNL.MAN",
+      "phase": 0,
+      "exit": true,
+      "previous_key": false
+    },
+    "G2NR_SPRINT_FALL-T_FALLDN_2_RUNL.MAN": {
+      "target": "G2NR_SPRINT-S_RUNL.MAN",
+      "phase": 0,
+      "exit": true,
+      "previous_key": true
+    },
+    "G2NR_SPRINT_LAND-T_JUMP_2_MAGRUNL.MAN": {
+      "target": "G2NR_SPRINT-S_MAGRUNL.MAN",
+      "phase": 0,
+      "exit": true,
+      "previous_key": true
+    },
+    "G2NR_SPRINT_LAND-T_JUMP_2_RUNL.MAN": {
+      "target": "G2NR_SPRINT-S_RUNL.MAN",
+      "phase": 0,
+      "exit": true,
+      "previous_key": true
+    },
+    "G2NR_SPRINT_MFALL-T_FALLDN_2_RUNL.MAN": {
+      "target": "G2NR_SPRINT-S_MAGRUNL.MAN",
+      "phase": 0,
+      "exit": true,
+      "previous_key": true
+    },
+    "G2NR_SPRINT_CLIMB-T_RUN_2_RUNL.MAN": {
+      "target": "G2NR_SPRINT-S_RUNL.MAN",
+      "phase": 0,
+      "exit": true,
+      "previous_key": true
+    },
+    "G2NR_SPRINT_MCLIMB-T_RUN_2_RUNL.MAN": {
+      "target": "G2NR_SPRINT-S_RUNL.MAN",
+      "phase": 0,
+      "exit": true,
+      "previous_key": true
+    },
+    "G2NR_SPRINT_LCLIMB-T_RUN_2_RUNL.MAN": {
+      "target": "G2NR_SPRINT-S_RUNL.MAN",
+      "phase": 0,
+      "exit": true,
+      "previous_key": true
+    }
+  },
+  "turn_T2_sha256": "9415083c33e33e9c328e2697faf246fd573da7594b3f3b8368c7c61149b6d5d4",
+  "turn_R3_sha256": "fe1b250cb63695ed8a1cc6a75af6200566c86e13cba6bef517495ab637ef226f"
+}
