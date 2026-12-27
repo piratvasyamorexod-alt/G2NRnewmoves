@@ -18,7 +18,7 @@ dll=('SYSTEM','AUTORUN','R1C.DLL')
 assert set(f)=={dll,('SYSTEM','AUTORUN','UNIONAPI.DLL')}
 b=f[dll][0];off=struct.unpack_from('<I',b,60)[0]
 assert b[:2]==b'MZ' and b[off:off+4]==b'PE\0\0' and struct.unpack_from('<H',b,off+4)[0]==0x14c
-assert b'[R1C test 1.0]' in b
+assert b'[R1C test 1.1]' in b
 now=datetime.datetime.now(datetime.timezone.utc)
 dos=((now.year-1980)<<25)|(now.month<<21)|(now.day<<16)|(now.hour<<11)|(now.minute<<5)|(now.second//2)
 raw=write_vdf(sig,max(stamp,dos),{dll:f[dll]}|assets)

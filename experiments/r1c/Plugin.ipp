@@ -22,6 +22,9 @@ constexpr Clip Clips[]={
     {"T_MAGRUNL_2_MAGRUN",26},{"T_MAGRUNR_2_MAGRUN",26}
 };
 bool wanted=false,latched=false,saving=false,changing=false,rejected=false;
+ULONGLONG lastToggle=0;
+const char* lastWait=nullptr;
+int lastRunState=-1;
 oCNpc* knownHero=nullptr;
 zCWorld* knownWorld=nullptr;
 zCModelPrototype* pinnedRoot=nullptr;
@@ -33,7 +36,7 @@ void Log(const char* line) {
     std::ofstream file;
     if(n>0&&n<4096) file.open(std::filesystem::path(exe).parent_path()/L"R1C.log",std::ios::app);
     if(!file){file.clear();file.open("R1C.log",std::ios::app);}
-    if(file)file<<"[R1C test 1.0] "<<line<<'\n';
+    if(file)file<<"[R1C test 1.1] "<<line<<'\n';
 }
 bool Eq(const zSTRING& a,const char* b){return _stricmp(a.ToChar(),b)==0;}
 bool SameProto(const zSTRING& a,const char* wantedName){
@@ -122,48 +125,94 @@ bool Context(){
     }
     return true;
 }
-bool Forward(){
-    if(GetAsyncKeyState('W')&0x8000)return true;
-    return zinput&&zinput->KeyPressed(KEY_W);
-}
-bool Neutral(zCModel* m){
-    if(!m||!Context()||player->GetInteractMob()||player->interactItem||Forward())return false;
+const char* GroundBlock(zCModel* m,bool attaching){
+    if(!m||!Context())return "context";
+    if(player->GetInteractMob()||player->interactItem)return "interaction";
     auto* ai=player->GetAnictrl();
-    if(!ai||ai->waterLevel!=0||ai->aboveFloor< -20.f||ai->aboveFloor>20.f||ai->GetActionMode()>ANI_ACTION_RUN)return false;
-    const int bs=player->GetBodyState();
-    if((bs&BS_MOD_ACTIVE)||(bs&BS_ONLY_STATE)!=BS_STAND)return false;
-    for(auto& c:Clips){
-        const int id=m->GetAniIDFromAniName(zSTRING(c.name));
-        auto* a=id>=0?m->GetAniFromAniID(id):nullptr;
-        if(a&&m->IsAniActive(a))return false;
+    if(!ai)return "controller";
+    const int bs=player->GetBodyState(),body=bs&BS_ONLY_STATE;
+    if(bs&BS_MOD_ACTIVE)return "active state";
+    if(body!=BS_STAND&&body!=BS_RUN&&body!=BS_SPRINT)return "body state";
+    if(ai->waterLevel!=0||ai->GetActionMode()>=ANI_ACTION_WATERWALK)return "water";
+    if(ai->aboveFloor>50.0f)return "airborne";
+    if(attaching&&ai->walkmode!=ANI_WALKMODE_RUN)return "walk mode";
+    if(!attaching)for(int j=4;j<8;++j){
+        auto* a=Ani(Find(m),Clips[j].name);
+        if(a&&m->IsAniActive(a))return "braking";
     }
-    return true;
+    return nullptr;
+}
+void WaitLog(const char* reason){
+    if(reason==lastWait)return;
+    lastWait=reason;
+    if(!reason)return;
+    auto* ai=player?player->GetAnictrl():nullptr;
+    char line[180]{};
+    std::snprintf(line,sizeof(line),"G: waiting %s, body=%d mode=%d action=%d water=%d floor=%.1f",reason,
+       player?player->GetBodyState():-1,ai?int(ai->walkmode):-1,ai?int(ai->GetActionMode()):-1,
+       ai?int(ai->waterLevel):-1,ai?double(ai->aboveFloor):-1.0);
+    Log(line);
+}
+void TraceRunning(zCModel* m){
+    auto* p=Find(m);
+    if(!p)return;
+    int mask=0;
+    for(int j=0;j<8;++j){
+        auto* a=Ani(p,Clips[j].name);
+        if(a&&m->IsAniActive(a))mask|=1<<j;
+    }
+    if(mask==lastRunState)return;
+    lastRunState=mask;
+    char line[180]{};
+    std::snprintf(line,sizeof(line),"R1C active clips mask=0x%02X run=%d magic=%d",mask,(mask&1)!=0,(mask&2)!=0);
+    Log(line);
 }
 bool TestMode(){
     const int weapon=player->GetWeaponMode();
     return weapon==NPC_WEAPON_MAG||(weapon==NPC_WEAPON_NONE&&!player->GetLeftHand()&&!player->GetRightHand());
 }
 void Reset(){
-    wanted=false;latched=false;
+    wanted=false;latched=false;lastWait=nullptr;lastRunState=-1;
     if(player&&player->GetHomeWorld()&&(Listed()||Find(player->GetModel())))Remove();
     knownHero=nullptr;knownWorld=nullptr;
 }
-void Tick(){
-    if(!(GetAsyncKeyState('G')&0x8000)&&(!zinput||!zinput->KeyPressed(KEY_G)))latched=false;
-    if(changing||saving||!player||!player->GetHomeWorld()||!ogame)return;
+bool PlainKey(){return !((GetAsyncKeyState(VK_MENU)|GetAsyncKeyState(VK_SHIFT)|GetAsyncKeyState(VK_CONTROL))&0x8000);}
+void RequestToggle(){
+    if(latched)return;
+    latched=true;
+    const auto now=GetTickCount64();
+    if(lastToggle&&now-lastToggle<140)return;
+    lastToggle=now;
     if(knownHero!=player||knownWorld!=player->GetHomeWorld()){
         knownHero=player;knownWorld=player->GetHomeWorld();wanted=false;
     }
-    if(!Context())return;
+    if(!wanted&&(!RootOK(player->GetModel())||Conflict(player->GetModel())||rejected)){
+        Log("G: refused; first disable Y/potion");return;
+    }
+    wanted=!wanted;lastWait=nullptr;lastRunState=-1;
+    Log(wanted?"G: requested R1C":"G: requested normal gait");
+}
+void Tick(){
+    const bool down=(GetAsyncKeyState('G')&0x8000)!=0||(zinput&&zinput->KeyPressed(KEY_G));
+    if(!down)latched=false;
+    if(changing||saving||!player||!player->GetHomeWorld()||!ogame)return;
+    if(knownHero!=player||knownWorld!=player->GetHomeWorld()){
+        knownHero=player;knownWorld=player->GetHomeWorld();wanted=false;lastWait=nullptr;lastRunState=-1;
+    }
+    if(!Context()){if(down)latched=true;return;}
+    if(down&&!latched&&PlainKey())RequestToggle();
     auto* m=player->GetModel();
-    if(!RootOK(m))return;
+    if(!RootOK(m)){if(wanted)WaitLog("unsupported model");return;}
     const bool present=Find(m)||Listed();
     if(present&&(Conflict(m)||!TestMode()))wanted=false;
     if(present&&!wanted){
-        if(Neutral(m))Remove();
-        return;
+        if(auto* why=GroundBlock(m,false)){WaitLog(why);return;}
+        WaitLog(nullptr);Remove();return;
     }
-    if(!wanted||rejected||present||!Neutral(m))return;
+    if(present&&wanted){TraceRunning(m);return;}
+    if(!wanted||rejected)return;
+    if(auto* why=GroundBlock(m,true)){WaitLog(why);return;}
+    WaitLog(nullptr);
     if(!TestMode()||Conflict(m)||!ExistingIDs(m)){
         wanted=false;Log("G: not applied (main sprint, potion, weapon or unsupported graph)");return;
     }
@@ -177,25 +226,14 @@ void Tick(){
         return;
     }
     Log("G: R1C attached, eight existing animations verified");
+    lastRunState=-1;
 }
 int __fastcall OnKey(oCGame*,void*,int);
 auto KeyHook=Union::CreateHook(SIGNATURE_OF(&oCGame::HandleEvent),&OnKey,Union::HookType::Hook_Detours);
 int __fastcall OnKey(oCGame* game,void* e,int key){
-    if(game==ogame&&Context()){
+    if(game==ogame&&Context()&&PlainKey()){
         if(key==KEY_Y){wanted=false;return KeyHook(game,e,key);}
-        if(key==KEY_G&&!((GetAsyncKeyState(VK_MENU)|GetAsyncKeyState(VK_SHIFT)|GetAsyncKeyState(VK_CONTROL))&0x8000)){
-            if(!latched){
-                latched=true;
-                if(knownHero!=player||knownWorld!=player->GetHomeWorld()){
-                    knownHero=player;knownWorld=player->GetHomeWorld();wanted=false;
-                }
-                if(!wanted&&(!RootOK(player->GetModel())||Conflict(player->GetModel())||rejected)){
-                    Log("G: refused; first stop and disable Y/potion");return TRUE;
-                }
-                wanted=!wanted;Log(wanted?"G: requested R1C at next stand":"G: requested normal gait at next stand");
-            }
-            return TRUE;
-        }
+        if(key==KEY_G){RequestToggle();return TRUE;}
     }
     return KeyHook(game,e,key);
 }

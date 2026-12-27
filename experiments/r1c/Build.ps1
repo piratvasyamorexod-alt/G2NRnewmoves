@@ -18,7 +18,7 @@ $cmake = Join-Path $template "CMakeLists.txt"
 $body = [IO.File]::ReadAllText($cmake).Replace("project(UnionPlugin", "project(R1C")
 if ($body -notmatch "project\(R1C") { throw "Upstream CMake changed" }
 [IO.File]::WriteAllText($cmake,$body)
-cmake -S $template -B $build -G "Visual Studio 17 2022" -A Win32 -DGOTHIC_API_G2A=ON "-DPROJECT_VERSION=1.0.0.0"
+cmake -S $template -B $build -G "Visual Studio 17 2022" -A Win32 -DGOTHIC_API_G2A=ON "-DPROJECT_VERSION=1.1.0.0"
 Check "Configure failed"
 cmake --build $build --config Release --parallel 2
 Check "Build failed"
