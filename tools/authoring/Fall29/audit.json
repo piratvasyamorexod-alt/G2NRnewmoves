@@ -1,0 +1,13 @@
+{
+  "normal_max_air_delta_deg": 56.5389315448523,
+  "magic_max_air_delta_deg": 56.5389315448523,
+  "normal_max_landing_delta_deg": 94.16152681943372,
+  "normal_max_pelvis_delta_cm": 11.598359918518248,
+  "magic_max_landing_delta_deg": 94.16152681943372,
+  "magic_max_pelvis_delta_cm": 11.598359918518248,
+  "source_sha256": {
+    "Faith_Air3_tracks.npz": "30004fca3ad853fb9faae02e032a82eb14470404ac691a825abcff4d4bb8e4e4",
+    "landing_tracks.npz": "c2d753ac543a4ed2e12248d040bed1c0fcb251906f2a0bbc2a69ed91b8e4340e"
+  },
+  "header_sha256": "226877631f15d251e3fdf0407f210d212d347a93688d6d99bd551ce09982ad84"
+}

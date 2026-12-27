@@ -20,7 +20,7 @@ git -C $template checkout --detach --force $templateCommit
 Check "Failed to select pinned Union template"
 git -C $template submodule update --init --recursive
 Check "Failed to fetch Union dependencies"
-foreach ($source in @("Plugin.ipp", "sprint_state.hpp", "save_filter.hpp", "climb_slots.hpp", "climb_gate.hpp", "TurnT2.hpp", "TurnT2Data.hpp", "TurnR3Data.hpp", "gait_mode.hpp", "r3_tap.hpp", "turn_guard.hpp", "U2Trace.hpp")) {
+foreach ($source in @("Plugin.ipp", "sprint_state.hpp", "save_filter.hpp", "climb_slots.hpp", "climb_gate.hpp", "TurnT2.hpp", "TurnT2Data.hpp", "TurnR3Data.hpp", "gait_mode.hpp", "r3_tap.hpp", "turn_guard.hpp", "U2Trace.hpp", "FallPose.hpp", "FallPoseData.hpp")) {
   Copy-Item (Join-Path $root "src/$source") (Join-Path $template "src/$source") -Force
 }
 $cmake = Join-Path $template "CMakeLists.txt"

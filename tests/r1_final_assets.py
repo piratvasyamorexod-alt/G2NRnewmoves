@@ -5,7 +5,7 @@ p=Path(__file__).resolve().parents[1];a=p/'assets/animations'
 c=json.loads((p/'tools/authoring/R1Final/contract.json').read_text())
 m=json.loads((a/'manifest.json').read_text())
 h=lambda b:hashlib.sha256(b).hexdigest()
-assert m['version']=='0.4.28' and len(m['entries'])==69
+assert m['version']=='0.4.29' and len(m['entries'])==69
 assert set(c['changed'])|set(c['unchanged'])=={x['file'] for x in m['entries']}
 assert len(c['changed'])==15 and len(c['unchanged'])==54
 def raw(n):

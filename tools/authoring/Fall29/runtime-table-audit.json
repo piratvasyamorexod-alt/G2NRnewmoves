@@ -1,0 +1,44 @@
+{
+  "normal_air": {
+    "max_fk_difference_mm": 0.014966479160528243,
+    "runtime_clearance_mm": {
+      "left_arm_body": 211.18599019225428,
+      "right_arm_body": 176.8454846035891,
+      "legs": 128.25354576438838,
+      "left_foot_other": 189.15078115385307,
+      "right_foot_other": 163.59406161494627
+    }
+  },
+  "normal_landing": {
+    "max_fk_difference_mm": 0.1675341856816222,
+    "edited_window_runtime_clearance_mm": {
+      "left_arm_body": 105.24505056328658,
+      "right_arm_body": 67.18558147361267,
+      "legs": 4.705014088058823,
+      "left_foot_other": 4.812403342897954,
+      "right_foot_other": 4.705014088058824
+    },
+    "edited_floor_min_mm": 0.2655230055481894
+  },
+  "magic_air": {
+    "max_fk_difference_mm": 0.013249891956612999,
+    "runtime_clearance_mm": {
+      "left_arm_body": 211.18599019225428,
+      "right_arm_body": 159.95178066609077,
+      "legs": 128.25354576438838,
+      "left_foot_other": 189.15078115385307,
+      "right_foot_other": 163.59406161494627
+    }
+  },
+  "magic_landing": {
+    "max_fk_difference_mm": 0.1675341856816222,
+    "edited_window_runtime_clearance_mm": {
+      "left_arm_body": 105.24505056328661,
+      "right_arm_body": 82.86045142111207,
+      "legs": 4.705014088058823,
+      "left_foot_other": 4.812403342897954,
+      "right_foot_other": 4.705014088058824
+    },
+    "edited_floor_min_mm": 0.2655230055481894
+  }
+}

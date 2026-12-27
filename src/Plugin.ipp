@@ -6,6 +6,7 @@
 #include "climb_slots.hpp"
 #include "climb_gate.hpp"
 #include "TurnT2.hpp"
+#include "FallPose.hpp"
 #include "turn_guard.hpp"
 #include "U2Trace.hpp"
 #include <locale>
@@ -81,7 +82,7 @@ void Log(const char* line) {
         file.open(path,std::ios::app);
     }
     if (!file) { file.clear(); file.open("G2NRSprint.log",std::ios::app); }
-    if (file) file << "[G2NRSprint 0.4.28] " << line << '\n';
+    if (file) file << "[G2NRSprint 0.4.29] " << line << '\n';
 }
 bool Focus() {
     HWND window=GetForegroundWindow();
@@ -774,9 +775,11 @@ void SyncWade() {
     } else Log("wade overlay applied");
 }
 void ClearTurn();
+void ClearFall();
 void SelectGait(bool fast) {
     if (gaitR3==fast) return;
     ClearTurn();
+    ClearFall();
     gaitR3=fast;
     Overlay=fast?"G2NR_SPRINT_R3.MDS":"G2NR_SPRINT.MDS";
     LandOverlay=fast?"G2NR_SPRINT_R3_LAND.MDS":"G2NR_SPRINT_LAND.MDS";
@@ -793,9 +796,10 @@ void SelectGait(bool fast) {
     midArmed=false;lowArmed=false;
     landOverlayFailed=false;fallOverlayFailed=false;lastLandSignature=0;
     previousLanding=false;previousBraking=false;
-    Log(fast?"gait selected: potion R3 (25 km/h)":"gait selected: normal Y R1H (18.7 km/h)");
+    Log(fast?"gait selected: potion R3 (25 km/h)":"gait selected: normal Y R1 Final (18.7 km/h)");
 }
 void Remove() {
+    ClearFall();
     // Never dereference a remembered hero or model after a world transition.
     // Only the exact overlay we own is removed. Native NPC method maintains ani controller IDs.
     if (!player || !player->GetHomeWorld()) return;
@@ -828,6 +832,7 @@ void U2StopTrace();
 void Reset() {
     U2StopTrace();
     ClearTurn();
+    ClearFall();
     disabledBrakeSince=0;disabledBrakeModel=nullptr;
     previousLanding=false; previousLandingBody=-1; previousBraking=false;
     RemoveWade(); Remove(); SelectGait(false);r3Failed=false; state.reset(); knownHero=nullptr; knownWorld=nullptr; loggedUnsupported=false; landOverlayFailed=false; fallOverlayFailed=false; wadeOverlayFailed=false;
@@ -1125,7 +1130,7 @@ void U2TraceFrame(zCModel* model) {
     const double headingDelta=headingDeltaValid?G2NRSprint::u2diag::wrap(heading-u2Trace.lastHeading):0.;
     u2Trace.headingSeen=headingValid;u2Trace.lastHeading=heading;
     const bool potion=PotionActive(model);
-    const char* gait=stage.active?(gaitR3?"R3":"R1H"):"native";
+    const char* gait=stage.active?(gaitR3?"R3":"R1 Final"):"native";
     u2Trace.out<<double(GetTickCount64()-u2Trace.epoch)*.001<<','<<motion.vx<<','<<motion.vz<<','<<ix<<','<<iz<<','<<(stage.name[0]=='r'?stage.phase:-1.f)<<','<<(magic?"rune":free?"free":"other")<<','<<w<<','<<state.enabled<<','<<ground<<','<<(ai->waterLevel!=0)<<','<<int(ai->forceModelHalt)<<','<<u2Trace.first<<','<<stage.name<<','<<stage.foot<<','<<u2Trace.capture<<','<<time<<','<<motion.dt<<','<<motion.valid<<','<<u2Trace.forwardCalls<<','<<fresh<<','<<ForwardHeld()<<','<<strafe<<','<<back<<','<<heading<<','<<u2Trace.turnCalls<<','<<u2Trace.turnRequest<<','<<u2Trace.turnApplied<<','<<u2Trace.turnYaw<<','<<u2Trace.turnMode<<','<<bs<<','<<ai->GetActionMode()<<','<<ai->walkmode<<','<<ai->aboveFloor<<','<<int(ai->state)<<','<<int(ai->forceModelHalt)<<','<<stage.phase<<','<<model->vobTrans[0]<<','<<model->vobTrans[2]<<','<<model->modelVelocity[0]<<','<<model->modelVelocity[2]<<','<<model->timeScale<<','<<turnLayer.weight<<','<<gait<<','<<stage.frames<<','<<headingDelta<<','<<headingDeltaValid<<','<<potion<<'\n';
     u2Trace.first=false;u2Trace.turnCalls=0;u2Trace.forwardCalls=0;u2Trace.turnMode=-1;u2Trace.turnRequest=0.;u2Trace.turnApplied=0.;u2Trace.turnYaw=0.;
     ++u2Trace.rows;if((u2Trace.rows%32)==0)u2Trace.out.flush();
@@ -1183,12 +1188,222 @@ void ApplyTurnNode(zCModelNodeInst* node,zCModel* model) {
         std::snprintf(msg,sizeof(msg),"T2/R3 turn layer active: rate=%.1f weight=%.2f magic=%d",in.leg,w,turnLayer.magic);Log(msg);
     }
 }
+// Phase-aware, player-only local pose layer for the native S_FALLDN and R1 V6.
+// Deliberately leaves root movement, engine state, damage, collision and
+// native animation graph untouched. The other approved authored variants
+// have new root tracks/durations and require separate native-landing tracing.
+struct FallPoseState {
+    using Changed=TurnState::Changed;
+    std::array<Changed,34> changed{};
+    G2NRSprint::fallpose::AirClock clock;
+    G2NRSprint::fallpose::Observation observation;
+    G2NRSprint::fallpose::FloorSignal floorSignal;
+    zCModel* model=nullptr;
+    oCNpc* hero=nullptr;
+    zCWorld* world=nullptr;
+    zCModelAni* hold=nullptr;
+    zCModelAni* selected=nullptr;
+    std::uint32_t ms=0,selectedMs=0,lastHoldMs=0,serial=0;
+    bool seen=false,holdSeen=false,airScope=false,landScope=false;
+    bool magic=false,choiceMade=false,faith2=false,landingSeen=false;
+    bool airLogged=false,landingLogged=false,landingEventLogged=false;
+    unsigned airNodes=0,landNodes=0;
+};
+FallPoseState fallPose;
+std::uint32_t fallSerial=0;
+void UndoFall(zCModel* model) {
+    const bool same=model&&player&&fallPose.model==model&&fallPose.hero==player
+        &&fallPose.world==player->GetHomeWorld()&&model->nodeList.GetNumInList()==34;
+    for(int i=1;i<34;++i) {
+        auto& c=fallPose.changed[i];if(!c.valid)continue;
+        if(same&&model->nodeList[i]==c.identity) {
+            auto* n=model->nodeList[i];bool unchanged=true;
+            for(int k=0;k<3;++k)for(int j=0;j<4;++j)
+                unchanged=unchanged&&n->trafo[k][j]==c.adjusted[k][j];
+            if(unchanged)for(int k=0;k<3;++k)for(int j=0;j<4;++j)n->trafo[k][j]=c.raw[k][j];
+        }
+        c.valid=false;
+    }
+}
+void ClearFall() {
+    UndoFall(player&&player->GetHomeWorld()?player->GetModel():nullptr);
+    fallPose=FallPoseState{};
+}
+bool FallPoseIdentity(zCModel* model) {
+    return model&&player&&fallPose.model==model&&fallPose.hero==player&&
+           fallPose.world==player->GetHomeWorld();
+}
+void BindFall(zCModel* model) {
+    if(FallPoseIdentity(model))return;
+    ClearFall();fallPose.model=model;fallPose.hero=player;
+    fallPose.world=player?player->GetHomeWorld():nullptr;
+}
+bool FallPoseAllowed(zCModel* model) {
+    if(!model||!player||model!=player->GetModel()||!player->GetHomeWorld()||
+       !MotionEnabled()||gaitR3||!Context()||state.saving||changingWorld||shuttingDown||!ztimer||
+       !Compatible(model)||!ModelHasOwn(model)||!TurnRig(model)||
+       !HasLandingModel(model,ModeProto("G2NR_SPRINT_LAND")))return false;
+    auto* ai=player->GetAnictrl();
+    const int mode=player->GetWeaponMode(),bs=player->GetBodyState();
+    return ai&&ai->model==model&&ai->vob==player&&ai->waterLevel==0&&!(bs&BS_MOD_ACTIVE)&&
+        (mode==NPC_WEAPON_NONE||mode==NPC_WEAPON_MAG)&&
+        (mode==NPC_WEAPON_MAG||(!player->GetLeftHand()&&!player->GetRightHand()))&&
+        !player->GetInteractMob()&&!player->interactItem&&!ClimbBusy(model)&&
+        !WadeBusy(model)&&!WadeNativeBusy(model);
+}
+void LogAirEnd() {
+    if(!fallPose.holdSeen)return;
+    char msg[220]{};
+    std::snprintf(msg,sizeof(msg),"Air3 end #%u: applied_nodes=%u duration=%.3fs drop=%.1fcm down=%.1fcm/s horizontal=%.1fcm/s",
+        fallPose.serial,fallPose.airNodes,fallPose.clock.elapsed,
+        fallPose.observation.drop(),-fallPose.observation.up,fallPose.observation.horizontal);
+    Log(msg);
+}
+void BeginFallPose(zCModel* model) {
+    if(!player||model!=player->GetModel())return;
+    UndoFall(model);fallPose.airScope=false;fallPose.landScope=false;
+    BindFall(model);
+    if(!FallPoseAllowed(model)) {LogAirEnd();ClearFall();return;}
+    const bool mag=player->GetWeaponMode()==NPC_WEAPON_MAG;
+    const auto now=static_cast<std::uint32_t>(ztimer->totalTime);
+    auto* ai=player->GetAnictrl();
+    auto* base=model->modelProtoList[0];
+    auto* hold=const_cast<zCModelAni*>(ProtoAni(base,"S_FALLDN"));
+    const bool graph=NativeFrames(base,"S_FALLDN",1)&&hold&&hold->aniID>=0&&
+                     model->GetAniFromAniID(hold->aniID)==hold;
+    auto* active=graph?model->GetActiveAni(hold):nullptr;
+    const bool holding=active&&active->protoAni==hold;
+    if(holding) {
+        if(!fallPose.holdSeen) {
+            if(DetectLandingVariant(model)!=LandVariant::Normal)return;
+            fallPose.serial=++fallSerial;fallPose.clock.start();fallPose.observation.reset();fallPose.floorSignal.reset();
+            fallPose.hold=hold;fallPose.ms=now;fallPose.seen=true;
+            fallPose.holdSeen=true;fallPose.airNodes=0;fallPose.airLogged=false;
+            fallPose.landingEventLogged=false;
+            fallPose.choiceMade=false;fallPose.faith2=false;fallPose.selected=nullptr;
+            fallPose.landingSeen=false;fallPose.landingLogged=false;fallPose.landNodes=0;
+            Log("Air3 native S_FALLDN episode started (visual only)");
+        }
+        const auto pos=player->GetPositionWorld();
+        const double dt=double(now-fallPose.ms)*.001;
+        if(now!=fallPose.ms) {
+            const double dy=fallPose.observation.valid?double(pos[1])-fallPose.observation.y:0.;
+            fallPose.floorSignal.sample(ai->aboveFloor,dy);
+            fallPose.ms=now;
+        }
+        fallPose.observation.sample(now,pos[0],pos[1],pos[2]);
+        if(!fallPose.clock.active)fallPose.clock.start();
+        fallPose.clock.advance(dt,fallPose.floorSignal.valid?ai->aboveFloor:2000.,-fallPose.observation.up,active->isFadingOut);
+        fallPose.magic=mag;fallPose.lastHoldMs=now;
+        fallPose.airScope=fallPose.clock.active&&fallPose.clock.weight>0.;
+    } else {
+        if(fallPose.holdSeen)LogAirEnd();
+        fallPose.holdSeen=false;fallPose.hold=nullptr;fallPose.clock.reset();
+    }
+    if(fallPose.selected) {
+        auto* p=model->GetActiveAni(fallPose.selected);
+        if(p&&p->protoAni==fallPose.selected&&fallPose.selected->numFrames==49&&
+           std::fabs(fallPose.selected->fpsRate-50.f)<.01f) {
+            fallPose.landingSeen=true;fallPose.landScope=fallPose.faith2;
+        } else if(fallPose.landingSeen||now-fallPose.selectedMs>500u) {
+            if(fallPose.landingSeen&&fallPose.faith2) {
+                char msg[128]{};
+                std::snprintf(msg,sizeof(msg),"Faith2 visual landing end: applied_nodes=%u",fallPose.landNodes);Log(msg);
+            }
+            fallPose.selected=nullptr;fallPose.choiceMade=false;fallPose.faith2=false;
+            fallPose.landingSeen=false;fallPose.landingLogged=false;fallPose.landNodes=0;
+        }
+    }
+}
+void EndFallPose(zCModel* model) {
+    if(FallPoseIdentity(model)){fallPose.airScope=false;fallPose.landScope=false;}
+}
+void ApplyFallNode(zCModelNodeInst* node,zCModel* model) {
+    if(!node||!model||(!fallPose.airScope&&!fallPose.landScope)||!FallPoseIdentity(model))return;
+    int index=-1;for(int j=1;j<34;++j)if(model->nodeList[j]==node){index=j;break;}
+    if(index<1||fallPose.changed[index].valid)return;
+    const int tableIndex=G2NRSprint::fallpose::jointIndex(index);
+    if(tableIndex<0||node->numNodeAnis<1||node->numNodeAnis>6)return;
+    using namespace G2NRSprint::fallpose;
+    Vec airDelta{},landDelta{},pelvisDelta{};
+    bool applyAir=false,applyLand=false;
+    for(int j=0;j<node->numNodeAnis;++j){
+        const auto& it=node->nodeAniList[j];auto* a=it.modelAni;
+        if(!a||!a->protoAni||!std::isfinite(it.weight)||it.weight<=0.f)continue;
+        const double w=clamp(it.weight,0.,1.);
+        if(fallPose.airScope&&a->protoAni==fallPose.hold){
+            airDelta=scale(air(fallPose.magic,fallPose.clock.phase,tableIndex),w*fallPose.clock.weight);
+            applyAir=true;
+        }
+        if(fallPose.landScope&&a->protoAni==fallPose.selected&&std::isfinite(a->actFrame)){
+            landDelta=scale(landing(fallPose.magic,a->actFrame,tableIndex),w);
+            if(index==1)pelvisDelta=scale(landing(fallPose.magic,a->actFrame,-1),w);
+            applyLand=true;
+        }
+    }
+    if(!applyAir&&!applyLand)return;
+    float m[4][4]{};auto& c=fallPose.changed[index];
+    for(int k=0;k<3;++k)for(int j=0;j<4;++j){
+        const float v=node->trafo[k][j];if(!std::isfinite(v))return;
+        m[k][j]=v;c.raw[k][j]=v;
+    }
+    m[3][3]=1.f;
+    if(applyAir)turnt2::rotate(m,{airDelta.x,airDelta.y,airDelta.z});
+    if(applyLand){
+        turnt2::rotate(m,{landDelta.x,landDelta.y,landDelta.z});
+        if(index==1){m[0][3]+=float(pelvisDelta.x);m[1][3]+=float(pelvisDelta.y);m[2][3]+=float(pelvisDelta.z);}
+    }
+    for(int k=0;k<3;++k)for(int j=0;j<4;++j)if(!std::isfinite(m[k][j]))return;
+    for(int k=0;k<3;++k)for(int j=0;j<4;++j){c.adjusted[k][j]=m[k][j];node->trafo[k][j]=m[k][j];}
+    c.valid=true;c.identity=node;
+    if(applyAir){
+        ++fallPose.airNodes;
+        if(!fallPose.airLogged){fallPose.airLogged=true;Log("Air3 visual channel applied");}
+    }
+    if(applyLand){
+        ++fallPose.landNodes;
+        if(!fallPose.landingLogged){fallPose.landingLogged=true;Log("Faith2 visual landing channel applied");}
+    }
+}
+// Called only when the native impact actually occurs. The original engine
+// short-fall redirect has already made its own compatibility checks.
+// Do not choose a different animation ID or change its native root/damage.
+void RecordFallLanding(zCAIPlayer* ai,zCModelAni* native,zCModelAni* selected){
+    if(!ai||!native||!selected||!player||ai!=player->GetAnictrl()||
+       ai->vob!=player||!ztimer||!MotionEnabled())return;
+    auto* model=player->GetModel();
+    if(!model||!FallPoseIdentity(model))return;
+    const auto now=static_cast<std::uint32_t>(ztimer->totalTime);
+    const bool recent=fallPose.holdSeen||(fallPose.serial&&now-fallPose.lastHoldMs<=250u);
+    if(!recent)return;
+    if(fallPose.landingEventLogged)return; // once per hold episode
+    fallPose.landingEventLogged=true;
+    const bool eligible=selected!=native&&!gaitR3&&Eq(selected->aniName,"T_FALLDN_2_RUNL")&&
+        selected->numFrames==49&&std::fabs(selected->fpsRate-50.f)<.01f&&FallPoseAllowed(model);
+    if(eligible){
+        fallPose.choiceMade=true;fallPose.selected=selected;fallPose.selectedMs=now;
+        fallPose.landingSeen=false;fallPose.landingLogged=false;fallPose.landNodes=0;
+        fallPose.magic=player->GetWeaponMode()==NPC_WEAPON_MAG;
+        const bool valid=fallPose.observation.valid&&now-fallPose.observation.ms<=250u;
+        fallPose.faith2=G2NRSprint::fallpose::chooseFaith2(now^(fallPose.serial*0x85ebca6bu)^
+              static_cast<std::uint32_t>(GetTickCount64()),-fallPose.observation.up,valid);
+    }
+    char msg[300]{};
+    std::snprintf(msg,sizeof(msg),"fall impact #%u: native=%s resolved=%s variant=%s W=%d body=%d drop_cm=%.1f down_cm_s=%.1f horiz_cm_s=%.1f floor_cm=%.1f",
+       fallPose.serial,native->aniName.ToChar(),selected->aniName.ToChar(),
+       eligible?(fallPose.faith2?"Faith2":"V6"):"native",ForwardHeld()?1:0,
+       player->GetBodyState()&BS_ONLY_STATE,fallPose.observation.drop(),-fallPose.observation.up,
+       fallPose.observation.horizontal,static_cast<double>(ai->aboveFloor));
+    Log(msg);
+}
+
 void __fastcall BlendPelvis(zCModelNodeInst*,void*,zCModel*);
 auto PelvisBlendHook=Union::CreateHook(SIGNATURE_OF(&zCModelNodeInst::CalcBlending),
     &BlendPelvis,Union::HookType::Hook_Detours);
 void __fastcall BlendPelvis(zCModelNodeInst* node,void* edx,zCModel* model) {
     PelvisBlendHook(node,edx,model);
     ApplyTurnNode(node,model);
+    ApplyFallNode(node,model);
     if (!node||!model||!MotionEnabled()||state.saving||changingWorld||shuttingDown||
         !player||model!=player->GetModel()||model->nodeList.GetNumInList()!=34||
         model->nodeList[1]!=node||!Compatible(model)||!ModelHasOwn(model)||
@@ -1374,7 +1589,7 @@ void Tick() {
     if (!selected) {
         if (gaitR3) r3Failed=true; else state.enabled=false;
         Remove(); Log("overlay application failed or not selected; native fallback");
-    } else { Log(gaitR3?"R3 potion overlay applied":"R1H Y overlay applied"); SyncLanding(player->GetModel()); SyncFall(player->GetModel()); SyncClimb(player->GetModel()); SyncMidClimb(player->GetModel()); SyncLowClimb(player->GetModel()); }
+    } else { Log(gaitR3?"R3 potion overlay applied":"R1 Final Y overlay applied"); SyncLanding(player->GetModel()); SyncFall(player->GetModel()); SyncClimb(player->GetModel()); SyncMidClimb(player->GetModel()); SyncLowClimb(player->GetModel()); }
 }
 int __fastcall HandleY(oCGame*,void*,int);
 auto KeyHook=Union::CreateHook(SIGNATURE_OF(&oCGame::HandleEvent),&HandleY,Union::HookType::Hook_Detours);
@@ -1844,6 +2059,7 @@ void __fastcall LandAndStart(zCAIPlayer* ai,void* edx,zCModelAni* native) {
             player->GetBodyState() & BS_ONLY_STATE,ai->waterLevel);
         Log(msg);
     }
+    RecordFallLanding(ai,native,selected);
     FallLandingHook(ai,edx,selected);
 }
 bool FastSurfaceSwim(zCModel* model) {
@@ -1899,8 +2115,8 @@ auto AdvanceAnisHook=Union::CreateHook(SIGNATURE_OF(&zCModel::AdvanceAnis),&Adva
 void __fastcall AdvanceAnis(zCModel* model,void* edx) {
     struct TurnScope {
         zCModel* m; bool hero;
-        explicit TurnScope(zCModel* p):m(p),hero(p&&player&&p==player->GetModel()) {if (hero) BeginTurn(m);}
-        ~TurnScope(){if (hero) {EndTurn(m);U2TraceFrame(m);}}
+        explicit TurnScope(zCModel* p):m(p),hero(p&&player&&p==player->GetModel()) {if (hero) {BeginTurn(m);BeginFallPose(m);}}
+        ~TurnScope(){if (hero) {EndFallPose(m);EndTurn(m);U2TraceFrame(m);}}
     } turnScope(model);
     if (model && player && model==player->GetModel()) {
         // C5 gets first priority. M2 is an independent native automatic
