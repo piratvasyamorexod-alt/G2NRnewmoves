@@ -22,9 +22,15 @@ int main() {
     assert(std::memcmp(m,before,sizeof(m))!=0);
     assert(m[1][3][3]==1.);
     assert(G2NRSprint::TurnSpeedWeight(520.)==1.);
-    assert(G2NRSprint::TurnSpeedWeight(694.444)==1.);
-    assert(turnt2::Sample(75.,56.).key==0);
-    assert(turnt2::Sample(75.,55.99).key==55);
+    assert(G2NRSprint::TurnSpeedWeight(694.444,true)==1.);
+    assert(turnt2::Sample(75.,56.,true).key==0);
+    assert(turnt2::Sample(75.,55.99,true).key==55);
+    assert(turnt2::Sample(75.,32.).key==0);
+    assert(turnt2::Sample(75.,31.99).key==31);
+    std::memcpy(m,before,sizeof(m));
+    turnt2::apply(m,25.5,{75.,75.,75.},1.,true);
+    assert(std::memcmp(m[0],before[0],sizeof(m[0]))==0);
+    assert(std::memcmp(m,before,sizeof(m))!=0);
     assert(G2NRSprint::TurnSpeedWeight(10.)==0.);
     assert(G2NRSprint::TurnSpeedWeight(1000.)==0.);
     assert(G2NRSprint::TurnDiscontinuous(.02,200.));

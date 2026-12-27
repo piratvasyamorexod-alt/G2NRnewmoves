@@ -1,8 +1,9 @@
 // Engine-neutral additive pose sampler. C++11 or later, no external dependencies.
-// Input MUST be a fresh local HUMANS R3 pose, row-major [34][4][4], cm,
+// Input MUST be a fresh local HUMANS R1 pose, row-major [34][4][4], cm,
 // column vector convention. One State per actor. No root / movement writes.
 #pragma once
 #include "TurnT2Data.hpp"
+#include "TurnR3Data.hpp"
 #include <cmath>
 namespace turnt2 {
 inline double clamp(double a,double lo,double hi){ return a<lo?lo:a>hi?hi:a; }
@@ -50,17 +51,18 @@ inline Vec operator+(Vec a,Vec b){return {a.x+b.x,a.y+b.y,a.z+b.z};}
 inline Vec operator-(Vec a,Vec b){return {a.x-b.x,a.y-b.y,a.z-b.z};}
 inline Vec operator*(Vec v,double s){return {v.x*s,v.y*s,v.z*s};}
 struct Sample {
-    int row,key; double u,t;
-    Sample(double v,double phase) {
+    int row,key; double u,t; bool r3;
+    Sample(double v,double phase,bool fast=false):r3(fast) {
         v=clamp(v,-145,145);row=0;
         while(row<5 && v>data::rates[row+1])++row;
         u=(v-data::rates[row])/(data::rates[row+1]-data::rates[row]);
-        phase=std::fmod(phase,56.);if(phase<0)phase+=56.;
-        if(phase>=56.)phase=0;
+        const double period=r3?56.:32.;
+        phase=std::fmod(phase,period);if(phase<0)phase+=period;
+        if(phase>=period)phase=0;
         key=int(phase);t=phase-key;
     }
     Vec point(int r,int f,int j)const{
-        const float* p=data::pose+((r*57+f)*20+j)*3;
+        const float* p=(r3?fastdata::pose:data::pose)+((r*(r3?57:33)+f)*20+j)*3;
         return {p[0],p[1],p[2]};
     }
     Vec get(int j)const{
@@ -79,14 +81,14 @@ template<class T> void rotate(T (&m)[4][4],Vec v){
         m[0][k]=T(p.x);m[1][k]=T(p.y);m[2][k]=T(p.z);
     }
 }
-// Phase in animation keys [0,56). Pass normalized cycle time * 56, no restart.
-// Apply once after sampling R3, before hierarchy evaluation or terrain IK.
-template<class T> void apply(T (&local)[34][4][4],double phase,Channels in,double layerWeight=1.){
+// Phase in animation keys [0,32). Pass normalized cycle time * 32, no restart.
+// Apply once after sampling R1, before hierarchy evaluation or terrain IK.
+template<class T> void apply(T (&local)[34][4][4],double phase,Channels in,double layerWeight=1.,bool fast=false){
     if(!std::isfinite(phase)||!std::isfinite(layerWeight)||!std::isfinite(in.leg)||
        !std::isfinite(in.body)||!std::isfinite(in.look))return;
     if(layerWeight<=0 || (in.leg==0 && in.body==0 && in.look==0))return;
     const double w=clamp(layerWeight,0,1);
-    Sample b[3]={{in.leg,phase},{in.body,phase},{in.look,phase}};
+    Sample b[3]={{in.leg,phase,fast},{in.body,phase,fast},{in.look,phase,fast}};
     Vec p=b[0].get(0);
     p.y+=.00175*std::abs(clamp(in.look,-145,145)-clamp(in.body,-145,145));
     local[1][0][3]+=T(p.x*w);local[1][1][3]+=T(p.y*w);local[1][2][3]+=T(p.z*w);

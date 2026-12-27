@@ -83,7 +83,7 @@ def load_assets():
         assert len(blob)==item["size"] and sha(blob)==item["sha256"], f"Changed asset: {name}"
         assert path not in files
         files[path]=(blob,item["attributes"])
-    assert len(files)==37
+    assert len(files)==69
     assert {p.name for p in ASSETS.iterdir() if p.is_file()}=={p[-1] for p in files}|{"manifest.json"}
     return files
 

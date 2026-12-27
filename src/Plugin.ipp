@@ -1,5 +1,6 @@
 #pragma once
 #include "sprint_state.hpp"
+#include "gait_mode.hpp"
 #include "save_filter.hpp"
 #include "climb_slots.hpp"
 #include "climb_gate.hpp"
@@ -19,19 +20,20 @@
 namespace GOTHIC_NAMESPACE {
 namespace {
 constexpr unsigned long HumanChecksum=0xc63488c2UL;
-constexpr char Overlay[]="G2NR_SPRINT.MDS";
+const char* Overlay="G2NR_SPRINT.MDS";
 constexpr char WadeOverlay[]="G2NR_SPRINT_WADE.MDS";
 constexpr char WadeProto[]="G2NR_SPRINT_WADE";
 constexpr const char* WadeNames[]={"S_WALKWL","T_WALK_2_WALKWL","T_WALKWL_2_WALK"};
-constexpr char LandOverlay[]="G2NR_SPRINT_LAND.MDS";
-constexpr char AcroLandOverlay[]="G2NR_SPRINT_ALAND.MDS";
-constexpr char FallOverlay[]="G2NR_SPRINT_FALL.MDS";
-constexpr char MagFallOverlay[]="G2NR_SPRINT_MFALL.MDS";
+const char* LandOverlay="G2NR_SPRINT_LAND.MDS";
+const char* AcroLandOverlay="G2NR_SPRINT_ALAND.MDS";
+const char* FallOverlay="G2NR_SPRINT_FALL.MDS";
+const char* MagFallOverlay="G2NR_SPRINT_MFALL.MDS";
 // ZenGin caches references to animation prototypes beyond active channels.
 // Keep one reference per exact owned prototype (and its root) until process
 // exit. Native Load is filename-cached, so this is deliberately bounded.
-constexpr std::array<const char*,9> OwnedNames={"G2NR_SPRINT","G2NR_SPRINT_LAND","G2NR_SPRINT_ALAND",
-    "G2NR_SPRINT_FALL","G2NR_SPRINT_MFALL","G2NR_SPRINT_WADE","G2NR_SPRINT_CLIMB","G2NR_SPRINT_MCLIMB","G2NR_SPRINT_LCLIMB"};
+constexpr std::array<const char*,17> OwnedNames={"G2NR_SPRINT","G2NR_SPRINT_LAND","G2NR_SPRINT_ALAND",
+    "G2NR_SPRINT_FALL","G2NR_SPRINT_MFALL","G2NR_SPRINT_WADE","G2NR_SPRINT_CLIMB","G2NR_SPRINT_MCLIMB","G2NR_SPRINT_LCLIMB",
+    "G2NR_SPRINT_R3","G2NR_SPRINT_R3_LAND","G2NR_SPRINT_R3_ALAND","G2NR_SPRINT_R3_FALL","G2NR_SPRINT_R3_MFALL","G2NR_SPRINT_R3_CLIMB","G2NR_SPRINT_R3_MCLIMB","G2NR_SPRINT_R3_LCLIMB"};
 zCModelPrototype* pinnedRoot=nullptr;
 std::array<zCModelPrototype*,OwnedNames.size()> pinnedProtos{};
 bool pinRejected=false;
@@ -42,6 +44,21 @@ bool landOverlayFailed=false, fallOverlayFailed=false, wadeOverlayFailed=false;
 std::uintptr_t lastLandSignature=0, lastWadeSignature=0;
 bool lastWadeAllowed=false;
 G2NRSprint::State state;
+bool gaitR3=false,r3Failed=false,potionMismatchLogged=false;
+bool MotionEnabled() { return state.enabled || gaitR3; }
+const char* ModeProto(const char* base) {
+    if (!gaitR3) return base;
+    if (std::strcmp(base,"G2NR_SPRINT_LAND")==0) return "G2NR_SPRINT_R3_LAND";
+    if (std::strcmp(base,"G2NR_SPRINT_ALAND")==0) return "G2NR_SPRINT_R3_ALAND";
+    if (std::strcmp(base,"G2NR_SPRINT_FALL")==0) return "G2NR_SPRINT_R3_FALL";
+    if (std::strcmp(base,"G2NR_SPRINT_MFALL")==0) return "G2NR_SPRINT_R3_MFALL";
+    return base;
+}
+int RunFrames(){return gaitR3?57:33;}
+float RunFPS(){return gaitR3?100.f:50.f;}
+int LandingFrames(){return gaitR3?71:41;}
+int FallFrames(){return gaitR3?79:49;}
+
 bool changingWorld=false, shuttingDown=false;
 oCNpc* knownHero=nullptr;
 zCWorld* knownWorld=nullptr;
@@ -60,7 +77,7 @@ void Log(const char* line) {
         file.open(path,std::ios::app);
     }
     if (!file) { file.clear(); file.open("G2NRSprint.log",std::ios::app); }
-    if (file) file << "[G2NRSprint 0.4.22] " << line << '\n';
+    if (file) file << "[G2NRSprint 0.4.23] " << line << '\n';
 }
 bool Focus() {
     HWND window=GetForegroundWindow();
@@ -84,7 +101,8 @@ bool PrototypeName(const zSTRING& name,const char* wanted) {
     return value.size()==std::strlen(wanted) && _strnicmp(value.data(),wanted,value.size())==0;
 }
 bool OwnPrototype(const zCModelPrototype* proto) {
-    return proto && (PrototypeName(proto->modelProtoName,"G2NR_SPRINT") || PrototypeName(proto->modelProtoFileName,"G2NR_SPRINT"));
+    return proto && (PrototypeName(proto->modelProtoName,"G2NR_SPRINT") || PrototypeName(proto->modelProtoFileName,"G2NR_SPRINT")
+        || PrototypeName(proto->modelProtoName,"G2NR_SPRINT_R3") || PrototypeName(proto->modelProtoFileName,"G2NR_SPRINT_R3"));
 }
 bool ModelHasOwn(zCModel* model) {
     if (!model) return false;
@@ -97,7 +115,9 @@ bool NamedPrototype(const zCModelPrototype* proto,const char* name) {
 }
 bool LandingPrototype(const zCModelPrototype* proto) {
     return NamedPrototype(proto,"G2NR_SPRINT_LAND") || NamedPrototype(proto,"G2NR_SPRINT_ALAND")
-        || NamedPrototype(proto,"G2NR_SPRINT_FALL") || NamedPrototype(proto,"G2NR_SPRINT_MFALL");
+        || NamedPrototype(proto,"G2NR_SPRINT_FALL") || NamedPrototype(proto,"G2NR_SPRINT_MFALL")
+        || NamedPrototype(proto,"G2NR_SPRINT_R3_LAND") || NamedPrototype(proto,"G2NR_SPRINT_R3_ALAND")
+        || NamedPrototype(proto,"G2NR_SPRINT_R3_FALL") || NamedPrototype(proto,"G2NR_SPRINT_R3_MFALL");
 }
 bool HasLandingModel(zCModel* model,const char* name) {
     if (!model) return false;
@@ -198,10 +218,10 @@ bool LandingActive(zCModel* model) {
 void RemoveFall() {
     if (!player || !player->GetHomeWorld()) return;
     auto* model=player->GetModel();
-    if (HasOverlay(*player,FallOverlay) || HasLandingModel(model,"G2NR_SPRINT_FALL"))
+    if (HasOverlay(*player,FallOverlay) || HasLandingModel(model,ModeProto("G2NR_SPRINT_FALL")))
         RemoveOwned(FallOverlay);
     model=player->GetModel();
-    if (HasOverlay(*player,MagFallOverlay) || HasLandingModel(model,"G2NR_SPRINT_MFALL"))
+    if (HasOverlay(*player,MagFallOverlay) || HasLandingModel(model,ModeProto("G2NR_SPRINT_MFALL")))
         RemoveOwned(MagFallOverlay);
 }
 void RemoveLanding() {
@@ -209,10 +229,10 @@ void RemoveLanding() {
     lastLandSignature=0;
     if (!player || !player->GetHomeWorld()) return;
     auto* model=player->GetModel();
-    if (HasOverlay(*player,LandOverlay) || HasLandingModel(model,"G2NR_SPRINT_LAND"))
+    if (HasOverlay(*player,LandOverlay) || HasLandingModel(model,ModeProto("G2NR_SPRINT_LAND")))
         RemoveOwned(LandOverlay);
     model=player->GetModel();
-    if (HasOverlay(*player,AcroLandOverlay) || HasLandingModel(model,"G2NR_SPRINT_ALAND"))
+    if (HasOverlay(*player,AcroLandOverlay) || HasLandingModel(model,ModeProto("G2NR_SPRINT_ALAND")))
         RemoveOwned(AcroLandOverlay);
 }
 // Do not overwrite another mod's native jump or landing graph. The original
@@ -268,7 +288,8 @@ LandVariant DetectLandingVariant(zCModel* model) {
     bool acro=false;
     for (int i=1;i<model->modelProtoList.GetNumInList();++i) {
         auto* proto=model->modelProtoList[i];
-        if (!proto || OwnPrototype(proto) || LandingPrototype(proto) || NamedPrototype(proto,"G2NR_SPRINT_CLIMB") || NamedPrototype(proto,"G2NR_SPRINT_MCLIMB") || NamedPrototype(proto,"G2NR_SPRINT_LCLIMB")) continue;
+        if (!proto || OwnPrototype(proto) || LandingPrototype(proto) || NamedPrototype(proto,"G2NR_SPRINT_CLIMB") || NamedPrototype(proto,"G2NR_SPRINT_MCLIMB") || NamedPrototype(proto,"G2NR_SPRINT_LCLIMB")
+            || NamedPrototype(proto,"G2NR_SPRINT_R3_CLIMB") || NamedPrototype(proto,"G2NR_SPRINT_R3_MCLIMB") || NamedPrototype(proto,"G2NR_SPRINT_R3_LCLIMB")) continue;
         if (NamedPrototype(proto,"HUMANS_ACROBATIC")) {
             if (!NativeFrames(proto,"S_JUMP",1) || !NativeFrames(proto,"T_JUMP_2_RUNL",16)
                 || !NativeFrames(proto,"T_FALLDN_2_RUNL",24)) return LandVariant::None;
@@ -296,14 +317,14 @@ void SyncLanding(zCModel* model) {
     if (signature==lastLandSignature) return;
     if (LandingActive(model) || OwnMotionActive(model,false) || WadeBusy(model) || WadeNativeBusy(model)) return;
     const auto variant=DetectLandingVariant(model);
-    const bool normal=HasOverlay(*player,LandOverlay) && HasLandingModel(model,"G2NR_SPRINT_LAND");
-    const bool acro=HasOverlay(*player,AcroLandOverlay) && HasLandingModel(model,"G2NR_SPRINT_ALAND");
+    const bool normal=HasOverlay(*player,LandOverlay) && HasLandingModel(model,ModeProto("G2NR_SPRINT_LAND"));
+    const bool acro=HasOverlay(*player,AcroLandOverlay) && HasLandingModel(model,ModeProto("G2NR_SPRINT_ALAND"));
     if ((variant==LandVariant::Normal && normal && !acro) ||
         (variant==LandVariant::Acrobatics && acro && !normal)) { lastLandSignature=signature; return; }
     if (normal || acro || HasOverlay(*player,LandOverlay) || HasOverlay(*player,AcroLandOverlay)) RemoveLanding();
     if (variant==LandVariant::None) { lastLandSignature=LandSignature(player->GetModel()); return; }
     const char* mds=variant==LandVariant::Normal?LandOverlay:AcroLandOverlay;
-    const char* name=variant==LandVariant::Normal?"G2NR_SPRINT_LAND":"G2NR_SPRINT_ALAND";
+    const char* name=ModeProto(variant==LandVariant::Normal?"G2NR_SPRINT_LAND":"G2NR_SPRINT_ALAND");
     const bool applied=ApplyOwned(mds);
     if (!applied || !HasOverlay(*player,mds) || !HasLandingModel(player->GetModel(),name)) {
         RemoveLanding(); landOverlayFailed=true; Log("landing overlay unavailable; native landing retained");
@@ -316,12 +337,12 @@ void SyncLanding(zCModel* model) {
 // change only on safe ground, never during a running landing or in flight.
 void SyncFall(zCModel* model) {
     if (!player || !model || LandingActive(model) || OwnMotionActive(model,false) || WadeBusy(model) || WadeNativeBusy(model)) return;
-    if (fallOverlayFailed || landOverlayFailed || !HasLandingModel(model,"G2NR_SPRINT_LAND")) { RemoveFall(); return; }
+    if (fallOverlayFailed || landOverlayFailed || !HasLandingModel(model,ModeProto("G2NR_SPRINT_LAND"))) { RemoveFall(); return; }
     const bool mag=player->GetWeaponMode()==NPC_WEAPON_MAG;
     const char* desired=mag?MagFallOverlay:FallOverlay;
-    const char* desiredName=mag?"G2NR_SPRINT_MFALL":"G2NR_SPRINT_FALL";
+    const char* desiredName=ModeProto(mag?"G2NR_SPRINT_MFALL":"G2NR_SPRINT_FALL");
     const char* other=mag?FallOverlay:MagFallOverlay;
-    const char* otherName=mag?"G2NR_SPRINT_FALL":"G2NR_SPRINT_MFALL";
+    const char* otherName=ModeProto(mag?"G2NR_SPRINT_FALL":"G2NR_SPRINT_MFALL");
     if (HasOverlay(*player,desired) && HasLandingModel(model,desiredName)
         && !HasOverlay(*player,other) && !HasLandingModel(model,otherName)) return;
     if (DetectLandingVariant(model)!=LandVariant::Normal) { RemoveFall(); return; }
@@ -338,12 +359,39 @@ void SyncFall(zCModel* model) {
     } else Log(mag?"native-ID fall overlay applied (magic)":"native-ID fall overlay applied (normal)");
 }
 bool Compatible(zCModel* model) { return !pinRejected && RootAllowed(model); }
+// Timed potion overlays are visible in the model prototype stack even
+// when not present in the ordinary activeOverlays string array. Match the
+// native name AND authoritative graph shape, not elapsed time or item names.
+bool NativePotionPrototype(const zCModelPrototype* proto) {
+    if (!NamedPrototype(proto,"HUMANS_SPRINT")) return false;
+    const auto* run=ProtoAni(proto,"S_RUNL");
+    const auto* start=ProtoAni(proto,"T_RUN_2_RUNL");
+    const auto* stop=ProtoAni(proto,"T_RUNL_2_RUN");
+    return NativeFrames(proto,"S_RUNL",13) && NativeFrames(proto,"T_RUN_2_RUNL",5)
+        && NativeFrames(proto,"T_RUNL_2_RUN",8) && run && start && stop
+        && Eq(run->nextAniName,"S_RUNL") && Eq(start->nextAniName,"S_RUNL") && Eq(stop->nextAniName,"S_RUN");
+}
+bool PotionActive(zCModel* model) {
+    if (!Compatible(model)) return false;
+    for (int i=1;i<model->modelProtoList.GetNumInList();++i)
+        if (NativePotionPrototype(model->modelProtoList[i])) return true;
+    return false;
+}
+bool AnyLandOwned(zCModel* model) {
+    if (!model) return false;
+    for (int i=1;i<model->modelProtoList.GetNumInList();++i)
+        for (auto* name:OwnedNames)
+            if (std::strcmp(name,WadeProto)!=0 && NamedPrototype(model->modelProtoList[i],name)) return true;
+    return false;
+}
 bool ConflictingRunOverlay(zCModel* model) {
     if (!model) return true;
     // Leave another active run override (speed potion, injured gait or other sprint mod) alone.
     for (int i=1;i<model->modelProtoList.GetNumInList();++i) {
         auto* proto=model->modelProtoList[i];
-        if (!proto || OwnPrototype(proto) || LandingPrototype(proto) || NamedPrototype(proto,"G2NR_SPRINT_CLIMB") || NamedPrototype(proto,"G2NR_SPRINT_MCLIMB") || NamedPrototype(proto,"G2NR_SPRINT_LCLIMB")) continue;
+        if (!proto || OwnPrototype(proto) || LandingPrototype(proto) || NamedPrototype(proto,"G2NR_SPRINT_CLIMB") || NamedPrototype(proto,"G2NR_SPRINT_MCLIMB") || NamedPrototype(proto,"G2NR_SPRINT_LCLIMB")
+            || NamedPrototype(proto,"G2NR_SPRINT_R3_CLIMB") || NamedPrototype(proto,"G2NR_SPRINT_R3_MCLIMB") || NamedPrototype(proto,"G2NR_SPRINT_R3_LCLIMB")) continue;
+        if (gaitR3 && NativePotionPrototype(proto)) continue;
         for (int j=0;j<proto->protoAnis.GetNumInList();++j) {
             const auto* ani=proto->protoAnis[j];
             if (ani && (Eq(ani->aniName,"S_RUNL") || Eq(ani->aniName,"T_RUN_2_RUNL")
@@ -394,8 +442,8 @@ struct ClimbBinding {
     G2NRSprint::ClimbExitGate exitGate;
     bool loggedNativeMismatch=false;
 } climb;
-constexpr char ClimbOverlay[]="G2NR_SPRINT_CLIMB.MDS";
-constexpr char ClimbProto[]="G2NR_SPRINT_CLIMB";
+const char* ClimbOverlay="G2NR_SPRINT_CLIMB.MDS";
+const char* ClimbProto="G2NR_SPRINT_CLIMB";
 bool ClimbPresent(zCModel* model) {
     if (!model || !climb.proto) return false;
     for (int i=1;i<model->modelProtoList.GetNumInList();++i)
@@ -423,7 +471,7 @@ void RemoveClimb() {
     }
 }
 void SyncClimb(zCModel* model) {
-    if (!model || !player || climb.failed || !state.enabled || !MovementSafe()
+    if (!model || !player || climb.failed || !MotionEnabled() || !MovementSafe()
         || player->GetWeaponMode()!=NPC_WEAPON_NONE || !Compatible(model)
         || !ModelHasOwn(model) || ClimbPresent(model) || HasOverlay(*player,ClimbOverlay)
         || OwnMotionActive(model,false) || LandingActive(model) || WadeBusy(model) || WadeNativeBusy(model)) return;
@@ -449,7 +497,7 @@ void SyncClimb(zCModel* model) {
     if (!owned || (climb.proto && climb.proto!=owned)) {climb.failed=true;RemoveClimb();return;}
     auto* pull=const_cast<zCModelAni*>(ProtoAni(owned,"T_HANG_2_STAND"));
     auto* exit=const_cast<zCModelAni*>(ProtoAni(owned,"T_RUN_2_RUNL"));
-    if (!pull || !exit || pull->aniID!=native->aniID || pull->numFrames!=62 || exit->numFrames!=65
+    if (!pull || !exit || pull->aniID!=native->aniID || pull->numFrames!=62 || exit->numFrames!=(gaitR3?65:35)
         || !pull->aniFlags.flagFly || exit->aniFlags.flagFly || !pull->aniFlags.flagVobPos || !exit->aniFlags.flagVobPos
         || std::fabs(pull->fpsRate-50.f)>.01f || std::fabs(exit->fpsRate-50.f)>.01f
         || !Eq(exit->nextAniName,"S_RUNL") || pull->aniID<0 || exit->aniID<0
@@ -469,8 +517,8 @@ void SyncClimb(zCModel* model) {
 // approved C5 overlay independent: both may own the T_RUN_2_RUNL ID but
 // at most one is visible. No base or foreign animation table is modified.
 ClimbBinding mid;
-constexpr char MidOverlay[]="G2NR_SPRINT_MCLIMB.MDS";
-constexpr char MidProto[]="G2NR_SPRINT_MCLIMB";
+const char* MidOverlay="G2NR_SPRINT_MCLIMB.MDS";
+const char* MidProto="G2NR_SPRINT_MCLIMB";
 constexpr char MidPull[]="T_JUMPUPMID_2_STAND";
 bool midArmed=false,midLoggedPull=false;
 bool MidPresent(zCModel* model) {
@@ -499,7 +547,7 @@ void RemoveMidClimb() {
     }
 }
 void SyncMidClimb(zCModel* model) {
-    if (!model || !player || mid.failed || !state.enabled || !MovementSafe()
+    if (!model || !player || mid.failed || !MotionEnabled() || !MovementSafe()
         || player->GetWeaponMode()!=NPC_WEAPON_NONE || !Compatible(model)
         || !ModelHasOwn(model) || MidPresent(model) || HasOverlay(*player,MidOverlay)
         || ClimbBusy(model) || OwnMotionActive(model,false) || LandingActive(model)
@@ -526,7 +574,7 @@ void SyncMidClimb(zCModel* model) {
     if (!owned || (mid.proto && mid.proto!=owned)) {mid.failed=true;RemoveMidClimb();return;}
     auto* pull=const_cast<zCModelAni*>(ProtoAni(owned,MidPull));
     auto* exit=const_cast<zCModelAni*>(ProtoAni(owned,"T_RUN_2_RUNL"));
-    if (!pull || !exit || pull->aniID!=native->aniID || exit->aniID!=nativeExit->aniID || pull->numFrames!=41 || exit->numFrames!=50
+    if (!pull || !exit || pull->aniID!=native->aniID || exit->aniID!=nativeExit->aniID || pull->numFrames!=41 || exit->numFrames!=(gaitR3?50:20)
         || !pull->aniFlags.flagFly || exit->aniFlags.flagFly || !pull->aniFlags.flagVobPos || !exit->aniFlags.flagVobPos
         || std::fabs(pull->fpsRate-50.f)>.01f || std::fabs(exit->fpsRate-50.f)>.01f
         || !Eq(exit->nextAniName,"S_RUNL") || pull->aniID<0 || exit->aniID<0
@@ -545,8 +593,8 @@ void SyncMidClimb(zCModel* model) {
 // stay hidden until the actual native low precursor and collision gate.
 // Existing IDs only, and the 0.32 s native low root travel is unchanged.
 ClimbBinding low;
-constexpr char LowOverlay[]="G2NR_SPRINT_LCLIMB.MDS";
-constexpr char LowProto[]="G2NR_SPRINT_LCLIMB";
+const char* LowOverlay="G2NR_SPRINT_LCLIMB.MDS";
+const char* LowProto="G2NR_SPRINT_LCLIMB";
 constexpr char LowPull[]="T_JUMPUPLOW_2_STAND";
 bool lowArmed=false,lowLoggedPull=false;
 bool LowPresent(zCModel* model) {
@@ -573,7 +621,7 @@ void RemoveLowClimb() {
     }
 }
 void SyncLowClimb(zCModel* model) {
-    if (!model || !player || low.failed || !state.enabled || !MovementSafe()
+    if (!model || !player || low.failed || !MotionEnabled() || !MovementSafe()
         || player->GetWeaponMode()!=NPC_WEAPON_NONE || !Compatible(model)
         || !ModelHasOwn(model) || LowPresent(model) || HasOverlay(*player,LowOverlay)
         || ClimbBusy(model) || OwnMotionActive(model,false) || LandingActive(model)
@@ -607,7 +655,7 @@ void SyncLowClimb(zCModel* model) {
     if (!owned || (low.proto && low.proto!=owned)) {low.failed=true;RemoveLowClimb();return;}
     auto* pull=const_cast<zCModelAni*>(ProtoAni(owned,LowPull));
     auto* exit=const_cast<zCModelAni*>(ProtoAni(owned,"T_RUN_2_RUNL"));
-    if (!pull || !exit || pull->aniID!=native->aniID || exit->aniID!=nativeExit->aniID || pull->numFrames!=17 || exit->numFrames!=48
+    if (!pull || !exit || pull->aniID!=native->aniID || exit->aniID!=nativeExit->aniID || pull->numFrames!=17 || exit->numFrames!=(gaitR3?48:18)
         || !pull->aniFlags.flagFly || exit->aniFlags.flagFly || !pull->aniFlags.flagVobPos || !exit->aniFlags.flagVobPos
         || std::fabs(pull->fpsRate-50.f)>.01f || std::fabs(exit->fpsRate-50.f)>.01f
         || !Eq(exit->nextAniName,"S_RUNL") || pull->aniID<0 || exit->aniID<0
@@ -721,6 +769,28 @@ void SyncWade() {
         wadeOverlayFailed=true;RemoveWade();Log("wade overlay unavailable; native fallback");
     } else Log("wade overlay applied");
 }
+void ClearTurn();
+void SelectGait(bool fast) {
+    if (gaitR3==fast) return;
+    ClearTurn();
+    gaitR3=fast;
+    Overlay=fast?"G2NR_SPRINT_R3.MDS":"G2NR_SPRINT.MDS";
+    LandOverlay=fast?"G2NR_SPRINT_R3_LAND.MDS":"G2NR_SPRINT_LAND.MDS";
+    AcroLandOverlay=fast?"G2NR_SPRINT_R3_ALAND.MDS":"G2NR_SPRINT_ALAND.MDS";
+    FallOverlay=fast?"G2NR_SPRINT_R3_FALL.MDS":"G2NR_SPRINT_FALL.MDS";
+    MagFallOverlay=fast?"G2NR_SPRINT_R3_MFALL.MDS":"G2NR_SPRINT_MFALL.MDS";
+    ClimbOverlay=fast?"G2NR_SPRINT_R3_CLIMB.MDS":"G2NR_SPRINT_CLIMB.MDS";
+    ClimbProto=fast?"G2NR_SPRINT_R3_CLIMB":"G2NR_SPRINT_CLIMB";
+    MidOverlay=fast?"G2NR_SPRINT_R3_MCLIMB.MDS":"G2NR_SPRINT_MCLIMB.MDS";
+    MidProto=fast?"G2NR_SPRINT_R3_MCLIMB":"G2NR_SPRINT_MCLIMB";
+    LowOverlay=fast?"G2NR_SPRINT_R3_LCLIMB.MDS":"G2NR_SPRINT_LCLIMB.MDS";
+    LowProto=fast?"G2NR_SPRINT_R3_LCLIMB":"G2NR_SPRINT_LCLIMB";
+    climb=ClimbBinding{};mid=ClimbBinding{};low=ClimbBinding{};
+    midArmed=false;lowArmed=false;
+    landOverlayFailed=false;fallOverlayFailed=false;lastLandSignature=0;
+    previousLanding=false;previousBraking=false;
+    Log(fast?"gait selected: potion R3 (25 km/h)":"gait selected: normal Y R1 (18.7 km/h)");
+}
 void Remove() {
     // Never dereference a remembered hero or model after a world transition.
     // Only the exact overlay we own is removed. Native NPC method maintains ani controller IDs.
@@ -754,7 +824,7 @@ void Reset() {
     ClearTurn();
     disabledBrakeSince=0;disabledBrakeModel=nullptr;
     previousLanding=false; previousLandingBody=-1; previousBraking=false;
-    RemoveWade(); Remove(); state.reset(); knownHero=nullptr; knownWorld=nullptr; loggedUnsupported=false; landOverlayFailed=false; fallOverlayFailed=false; wadeOverlayFailed=false;
+    RemoveWade(); Remove(); SelectGait(false);r3Failed=false; state.reset(); knownHero=nullptr; knownWorld=nullptr; loggedUnsupported=false; landOverlayFailed=false; fallOverlayFailed=false; wadeOverlayFailed=false;
 }
 void TraceLanding() {
     // Use the same validated animation-ID lookup already used for lifetime
@@ -882,7 +952,7 @@ zCModelAni* TurnRun(zCModel* model,bool magic) {
         if (OwnPrototype(model->modelProtoList[i])) {proto=model->modelProtoList[i];break;}
     if (!proto) return nullptr;
     const auto* run=ProtoAni(proto,magic?"S_MAGRUNL":"S_RUNL");
-    if (!run||run->numFrames!=57||run->numNodes!=34||std::fabs(run->fpsRate-100.f)>.01f) return nullptr;
+    if (!run||run->numFrames!=RunFrames()||run->numNodes!=34||std::fabs(run->fpsRate-RunFPS())>.01f) return nullptr;
     return const_cast<zCModelAni*>(run);
 }
 void BeginTurn(zCModel* model) {
@@ -893,7 +963,7 @@ void BeginTurn(zCModel* model) {
     const int bs=player->GetBodyState(),body=bs&BS_ONLY_STATE;
     const int mode=player->GetWeaponMode();
     const bool magic=mode==NPC_WEAPON_MAG;
-    const bool eligible=state.enabled&&Context()&&ai&&ai->waterLevel==0
+    const bool eligible=MotionEnabled()&&Context()&&ai&&ai->waterLevel==0
         &&(body==BS_RUN||body==BS_SPRINT)&&!(bs&BS_MOD_ACTIVE)
         &&ai->GetActionMode()==ANI_ACTION_RUN&&ai->walkmode==ANI_WALKMODE_RUN
         &&ai->aboveFloor>=-20.f&&ai->aboveFloor<=20.f
@@ -927,7 +997,7 @@ void BeginTurn(zCModel* model) {
             turnLayer.filter.measure(yaw,.02);
         } else {
             turnLayer.channels=turnLayer.filter.measure(yaw,dt);
-            const double wanted=ForwardHeld()?G2NRSprint::TurnSpeedWeight(dist/dt):0.;
+            const double wanted=ForwardHeld()?G2NRSprint::TurnSpeedWeight(dist/dt,gaitR3):0.;
             turnLayer.weight+=(wanted-turnLayer.weight)*(1.-std::exp(-dt/.08));
             if (turnLayer.weight<.001) turnLayer.weight=0.;
         }
@@ -960,7 +1030,7 @@ void ApplyTurnNode(zCModelNodeInst* node,zCModel* model) {
     const double phase=active->actFrame;
     const double w=turnt2::clamp(turnLayer.weight,0.,1.)*turnt2::clamp(animWeight,0.,1.);
     const auto& in=turnLayer.channels;
-    turnt2::Sample sampler[3]={{in.leg,phase},{in.body,phase},{in.look,phase}};
+    turnt2::Sample sampler[3]={{in.leg,phase,gaitR3},{in.body,phase,gaitR3},{in.look,phase,gaitR3}};
     auto axis=sampler[turnt2::data::channel[tableIndex]].get(tableIndex+2);
     if (index==6) axis=axis+sampler[2].get(1)-sampler[1].get(1);
     float m[4][4]{};
@@ -994,10 +1064,10 @@ auto PelvisBlendHook=Union::CreateHook(SIGNATURE_OF(&zCModelNodeInst::CalcBlendi
 void __fastcall BlendPelvis(zCModelNodeInst* node,void* edx,zCModel* model) {
     PelvisBlendHook(node,edx,model);
     ApplyTurnNode(node,model);
-    if (!node||!model||!state.enabled||state.saving||changingWorld||shuttingDown||
+    if (!node||!model||!MotionEnabled()||state.saving||changingWorld||shuttingDown||
         !player||model!=player->GetModel()||model->nodeList.GetNumInList()!=34||
         model->nodeList[1]!=node||!Compatible(model)||!ModelHasOwn(model)||
-        !HasLandingModel(model,"G2NR_SPRINT_LAND")) return;
+        !HasLandingModel(model,ModeProto("G2NR_SPRINT_LAND"))) return;
     auto* ai=player->GetAnictrl();
     if (!ai||ai->waterLevel!=0||(player->GetBodyState()&BS_MOD_ACTIVE)) return;
     const int count=node->numNodeAnis;
@@ -1018,7 +1088,7 @@ void __fastcall BlendPelvis(zCModelNodeInst* node,void* edx,zCModel* model) {
         if (TakeoffName(n)&&ani->numFrames==21&&std::fabs(ani->fpsRate-25.f)<0.01f) {
             takeoff=true; lateTakeoff=lateTakeoff||active->actFrame>=18.f;
         } else if (Eq(n,"S_JUMP")&&ani->numFrames==1) hold=true;
-        else if (OrdinaryLandingName(n)&&ani->numFrames==71&&std::fabs(ani->fpsRate-50.f)<0.01f) landing=true;
+        else if (OrdinaryLandingName(n)&&ani->numFrames==LandingFrames()&&std::fabs(ani->fpsRate-50.f)<0.01f) landing=true;
         else {flatBlendModel=nullptr; flatBlendUntil=0; return;}
     }
     // Both feet approach the floor during the last few frames only on a
@@ -1084,7 +1154,7 @@ bool RecoverDisabledBrake(zCModel* model) {
     auto* ai=player?player->GetAnictrl():nullptr;
     const int bs=player?player->GetBodyState():0;
     const int body=bs & BS_ONLY_STATE;
-    const bool safe=model && ai && zinput && Compatible(model) && !state.enabled
+    const bool safe=model && ai && zinput && Compatible(model) && (!state.enabled || (gaitR3&&!PotionActive(model)))
         && BrakingActive(model) && !ForwardHeld() && !(bs&BS_MOD_ACTIVE) && !player->GetInteractMob()
         && !player->interactItem && ai->waterLevel==0
         && ai->aboveFloor>=-20.f && ai->aboveFloor<=20.f
@@ -1108,7 +1178,7 @@ void Tick() {
         disabledBrakeSince=0;disabledBrakeModel=nullptr;
         state.reset(); knownHero=player; knownWorld=player->GetHomeWorld(); loggedUnsupported=false; landOverlayFailed=false; fallOverlayFailed=false; wadeOverlayFailed=false;
         previousLanding=false; previousLandingBody=-1; previousBraking=false;
-        RemoveWade(); Remove();
+        RemoveWade(); Remove(); SelectGait(false);r3Failed=false;
     }
     TraceLanding();
     const bool down=(GetAsyncKeyState('Y') & 0x8000)!=0 || (zinput && zinput->KeyPressed(KEY_Y));
@@ -1118,7 +1188,34 @@ void Tick() {
     AfterClimbAdvance(player->GetModel());
     SyncWade();
     auto* model=player->GetModel();
-    if (!state.enabled || state.saving) {
+    const bool potion=PotionActive(model);
+    bool namedPotion=false;
+    if (model) for (int i=1;i<model->modelProtoList.GetNumInList();++i)
+        if (NamedPrototype(model->modelProtoList[i],"HUMANS_SPRINT")) namedPotion=true;
+    if (namedPotion && !potion && !potionMismatchLogged) {
+        potionMismatchLogged=true;
+        for (int i=1;i<model->modelProtoList.GetNumInList();++i) {
+            auto* p=model->modelProtoList[i];if(!NamedPrototype(p,"HUMANS_SPRINT"))continue;
+            const auto* r=ProtoAni(p,"S_RUNL");const auto* a=ProtoAni(p,"T_RUN_2_RUNL");const auto* b=ProtoAni(p,"T_RUNL_2_RUN");
+            char msg[196]{};std::snprintf(msg,sizeof(msg),"native potion graph mismatch: run=%d/%.1f start=%d/%.1f stop=%d/%.1f; native fallback",r?r->numFrames:-1,r?r->fpsRate:0.f,a?a->numFrames:-1,a?a->fpsRate:0.f,b?b->numFrames:-1,b?b->fpsRate:0.f);Log(msg);
+        }
+    }
+    if (!namedPotion) potionMismatchLogged=false;
+    if (!potion) r3Failed=false;
+    const auto requested=G2NRSprint::DesiredGait(state.enabled,potion,r3Failed,false);
+    const bool wantR3=requested==G2NRSprint::Gait::R3;
+    if (gaitR3!=wantR3) {
+        // Keep pose and prototype ownership coherent until the prior mode can
+        // safely detach. Never have both run overlays installed simultaneously.
+        if (AnyLandOwned(model)) {
+            if (!G2NRSprint::CanSwitch(true,MovementSafe(),ClimbBusy(model)||LandingActive(model)||WadeBusy(model)||WadeNativeBusy(model))) return;
+            if (!RecoverDisabledBrake(model)) RemoveWhenGrounded(wantR3?"potion started":"potion expired");
+            model=player->GetModel();
+            if (AnyLandOwned(model)) return;
+        }
+        SelectGait(wantR3);
+    }
+    if (!MotionEnabled() || state.saving) {
         if (!RecoverDisabledBrake(model)) RemoveWhenGrounded("disabled");
         return;
     }
@@ -1143,10 +1240,16 @@ void Tick() {
     RemoveLanding();
     if (OwnOverlay(*player)) RemoveOwned(Overlay);
     const bool applied=ApplyOwned(Overlay);
-    if (!applied || !OwnOverlay(*player) || !ModelHasOwn(player->GetModel())) {
-        state.enabled=false;
-        Remove(); Log("overlay application failed; sprint disabled");
-    } else { Log("overlay applied"); SyncLanding(player->GetModel()); SyncFall(player->GetModel()); SyncClimb(player->GetModel()); SyncMidClimb(player->GetModel()); SyncLowClimb(player->GetModel()); }
+    auto* installed=player->GetModel();
+    bool selected=false;
+    if (applied && OwnOverlay(*player) && ModelHasOwn(installed)) {
+        auto* run=TurnRun(installed,player->GetWeaponMode()==NPC_WEAPON_MAG);
+        selected=run && installed->GetAniFromAniID(run->aniID)==run;
+    }
+    if (!selected) {
+        if (gaitR3) r3Failed=true; else state.enabled=false;
+        Remove(); Log("overlay application failed or not selected; native fallback");
+    } else { Log(gaitR3?"R3 potion overlay applied":"R1 Y overlay applied"); SyncLanding(player->GetModel()); SyncFall(player->GetModel()); SyncClimb(player->GetModel()); SyncMidClimb(player->GetModel()); SyncLowClimb(player->GetModel()); }
 }
 int __fastcall HandleY(oCGame*,void*,int);
 auto KeyHook=Union::CreateHook(SIGNATURE_OF(&oCGame::HandleEvent),&HandleY,Union::HookType::Hook_Detours);
@@ -1159,7 +1262,7 @@ int __fastcall HandleY(oCGame* game,void* edx,int key) {
         state.reset(); knownHero=player; knownWorld=player->GetHomeWorld(); loggedUnsupported=false; landOverlayFailed=false; fallOverlayFailed=false; wadeOverlayFailed=false;
     }
     if (state.press()) {
-        Log(state.enabled?"Y: sprint enabled":"Y: sprint disabled");
+        Log(state.enabled?"Y: R1 enabled (potion overrides)":"Y: R1 disabled (potion overrides)");
     }
     return TRUE;
 }
@@ -1194,7 +1297,7 @@ int __fastcall StartClimb(oCAniCtrl_Human*,void*,int,int);
 auto ClimbStartHook=Union::CreateHook(SIGNATURE_OF(&oCAniCtrl_Human::StartAni),&StartClimb,Union::HookType::Hook_Detours);
 bool CanContinueClimb(oCAniCtrl_Human* ai,zCModel* model) {
     return ai && model && player && ai==player->GetAnictrl() && ai->model==model && ai->vob==player
-        && ClimbPresent(model) && Compatible(model) && state.enabled && !climb.failed && Context()
+        && ClimbPresent(model) && Compatible(model) && MotionEnabled() && !climb.failed && Context()
         && !LowBusy(model)
         && ForwardHeld() && ai->waterLevel==0 && player->GetWeaponMode()==NPC_WEAPON_NONE
         && !player->GetLeftHand() && !player->GetRightHand() && !player->GetInteractMob() && !player->interactItem
@@ -1202,7 +1305,7 @@ bool CanContinueClimb(oCAniCtrl_Human* ai,zCModel* model) {
 }
 int __fastcall StartClimb(oCAniCtrl_Human* ai,void* edx,int id,int next) {
     auto* model=ai?ai->model:nullptr;
-    if (player && ai && ai==player->GetAnictrl() && id==ai->t_hang_2_stand && state.enabled) {
+    if (player && ai && ai==player->GetAnictrl() && id==ai->t_hang_2_stand && MotionEnabled()) {
         char msg[240]{};const auto* selected=model?model->GetAniFromAniID(id):nullptr;
         std::snprintf(msg,sizeof(msg),"C5 native high request: prepared=%d W=%d ctx=%d ledge=%d hang=%d body=%d water=%d weapon=%d next=%d expected=%d selectedFrames=%d",ClimbPresent(model),ForwardHeld(),Context(),ai->GetFoundLedge()!=0,model&&ActiveByName(model,"S_HANG"),player->GetBodyState()&BS_ONLY_STATE,ai->waterLevel,player->GetWeaponMode(),next,ai->_s_walk,selected?selected->numFrames:-1);Log(msg);
     }
@@ -1260,7 +1363,7 @@ void BeforeClimbAdvance(zCModel* model) {
         const int runID=model->GetAniIDFromAniName(zSTRING("S_RUNL"));
         if (runID>=0) {
             auto* run=model->GetAniFromAniID(runID);
-            if (run && run->numFrames==57 && std::fabs(run->fpsRate-100.f)<.01f) running->nextAni=run;
+            if (run && run->numFrames==RunFrames() && std::fabs(run->fpsRate-RunFPS())<.01f) running->nextAni=run;
         }
     }
 }
@@ -1280,7 +1383,7 @@ void AfterClimbAdvance(zCModel* model) {
 
 bool CanContinueMid(oCAniCtrl_Human* ai,zCModel* model) {
     return ai && model && player && ai==player->GetAnictrl() && ai->model==model && ai->vob==player
-        && MidPresent(model) && Compatible(model) && state.enabled && !mid.failed && Context()
+        && MidPresent(model) && Compatible(model) && MotionEnabled() && !mid.failed && Context()
         && !HighClimbBusy(model) && !LowBusy(model) && ForwardHeld() && ai->waterLevel==0
         && ai->t_jumpupmid_2_stand==mid.pullID && player->GetWeaponMode()==NPC_WEAPON_NONE
         && !player->GetLeftHand() && !player->GetRightHand() && !player->GetInteractMob() && !player->interactItem
@@ -1367,7 +1470,7 @@ bool BeforeMidAdvance(zCModel* model) {
         const int runID=model->GetAniIDFromAniName(zSTRING("S_RUNL"));
         if (runID>=0) {
             auto* run=model->GetAniFromAniID(runID);
-            if (run && run->numFrames==57 && std::fabs(run->fpsRate-100.f)<.01f) running->nextAni=run;
+            if (run && run->numFrames==RunFrames() && std::fabs(run->fpsRate-RunFPS())<.01f) running->nextAni=run;
         }
     }
     return true;
@@ -1397,7 +1500,7 @@ void AfterMidAdvance(zCModel* model) {
 // nextAni; only set the active instance's scoped successor override.
 bool CanContinueLow(oCAniCtrl_Human* ai,zCModel* model) {
     return ai && model && player && ai==player->GetAnictrl() && ai->model==model && ai->vob==player
-        && LowPresent(model) && Compatible(model) && state.enabled && !low.failed && Context()
+        && LowPresent(model) && Compatible(model) && MotionEnabled() && !low.failed && Context()
         && !HighClimbBusy(model) && !MidBusy(model) && ForwardHeld() && ai->waterLevel==0
         && ai->t_jumpuplow_2_stand==low.pullID && player->GetWeaponMode()==NPC_WEAPON_NONE
         && !player->GetLeftHand() && !player->GetRightHand() && !player->GetInteractMob() && !player->interactItem
@@ -1484,7 +1587,7 @@ bool BeforeLowAdvance(zCModel* model) {
         const int runID=model->GetAniIDFromAniName(zSTRING("S_RUNL"));
         if (runID>=0) {
             auto* run=model->GetAniFromAniID(runID);
-            if (run && run->numFrames==57 && std::fabs(run->fpsRate-100.f)<.01f) running->nextAni=run;
+            if (run && run->numFrames==RunFrames() && std::fabs(run->fpsRate-RunFPS())<.01f) running->nextAni=run;
         }
     }
     return true;
@@ -1510,13 +1613,13 @@ void AfterLowAdvance(zCModel* model) {
 }
 
 zCModelAni* MovingFall(zCAIPlayer* ai,zCModelAni* native) {
-    if (!state.enabled || state.saving || !native || !Eq(native->aniName,"T_FALLDN_2_STAND")
+    if (!MotionEnabled() || state.saving || !native || !Eq(native->aniName,"T_FALLDN_2_STAND")
         || !player || ai!=player->GetAnictrl() || ai->vob!=player || !Context() || !ForwardHeld()
         || player->GetInteractMob() || player->interactItem || ai->waterLevel!=0) return native;
     auto* model=player->GetModel();
     const int mode=player->GetWeaponMode();
     if (!model || ai->model!=model || !Compatible(model) || !OwnOverlay(*player)
-        || !ModelHasOwn(model) || !HasLandingModel(model,"G2NR_SPRINT_LAND")
+        || !ModelHasOwn(model) || !HasLandingModel(model,ModeProto("G2NR_SPRINT_LAND"))
         || (mode!=NPC_WEAPON_NONE && mode!=NPC_WEAPON_MAG)
         || (mode==NPC_WEAPON_NONE && (player->GetLeftHand() || player->GetRightHand()))
         || (player->GetBodyState() & BS_MOD_ACTIVE) || !ActiveByName(model,"S_FALLDN")) return native;
@@ -1526,8 +1629,8 @@ zCModelAni* MovingFall(zCAIPlayer* ai,zCModelAni* native) {
         || ProtoAni(model->modelProtoList[0],"T_FALLDN_2_STAND")!=native) return native;
     const bool mag=mode==NPC_WEAPON_MAG;
     const char* expectedOverlay=mag?MagFallOverlay:FallOverlay;
-    const char* expectedProto=mag?"G2NR_SPRINT_MFALL":"G2NR_SPRINT_FALL";
-    const char* otherProto=mag?"G2NR_SPRINT_FALL":"G2NR_SPRINT_MFALL";
+    const char* expectedProto=ModeProto(mag?"G2NR_SPRINT_MFALL":"G2NR_SPRINT_FALL");
+    const char* otherProto=ModeProto(mag?"G2NR_SPRINT_FALL":"G2NR_SPRINT_MFALL");
     if (fallOverlayFailed || !HasOverlay(*player,expectedOverlay) || !HasLandingModel(model,expectedProto)
         || HasLandingModel(model,otherProto)) return native;
     const char* name="T_FALLDN_2_RUNL";
@@ -1541,7 +1644,7 @@ zCModelAni* MovingFall(zCAIPlayer* ai,zCModelAni* native) {
         if (NamedPrototype(proto,expectedProto) && ProtoAni(proto,name)==replacement) ownsReplacement=true;
     }
     if (!ownsReplacement || !replacement || !Eq(replacement->aniName,name) || !Eq(replacement->nextAniName,next)
-        || replacement->aniType!=zMDL_ANI_TYPE_NORMAL || replacement->numFrames!=79
+        || replacement->aniType!=zMDL_ANI_TYPE_NORMAL || replacement->numFrames!=FallFrames()
         || std::fabs(replacement->fpsRate-50.f)>.01f) return native;
     Log(mode==NPC_WEAPON_MAG?"moving fall landing (magic)":"moving fall landing (normal)");
     return replacement;
@@ -1552,12 +1655,12 @@ auto FallLandingHook=Union::CreateHook(SIGNATURE_OF(static_cast<void(zCAIPlayer:
 void __fastcall LandAndStart(zCAIPlayer* ai,void* edx,zCModelAni* native) {
     auto* selected=ai?MovingFall(ai,native):native;
     if (selected==native && native && ai && player && ai==player->GetAnictrl()
-        && state.enabled && Eq(native->aniName,"T_FALLDN_2_STAND")) {
+        && MotionEnabled() && Eq(native->aniName,"T_FALLDN_2_STAND")) {
         char msg[160]{};
         auto* model=player->GetModel();
         std::snprintf(msg,sizeof(msg),"native short fall: forward=%d fallHold=%d overlay=%d body=%d water=%d",
             ForwardHeld()?1:0,model&&ActiveByName(model,"S_FALLDN")?1:0,
-            model&&HasLandingModel(model,"G2NR_SPRINT_LAND")?1:0,
+            model&&HasLandingModel(model,ModeProto("G2NR_SPRINT_LAND"))?1:0,
             player->GetBodyState() & BS_ONLY_STATE,ai->waterLevel);
         Log(msg);
     }

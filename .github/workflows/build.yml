@@ -1,7 +1,7 @@
 name: Build G2NRSprint
 on:
   push:
-    branches: [main, feat/highclimb-c3, diag/highclimb-transition, feat/midclimb-m2, feat/lowclimb-l2, feat/turn-t2, feat/sprint-r3]
+    branches: [main, feat/highclimb-c3, diag/highclimb-transition, feat/midclimb-m2, feat/lowclimb-l2, feat/turn-t2, feat/sprint-r3, fix/potion-r3]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -19,6 +19,7 @@ jobs:
       - run: g++ -std=c++17 -Wall -Wextra -Werror tests/save_filter.cpp -o /tmp/sprint-save-filter && /tmp/sprint-save-filter
       - run: g++ -std=c++17 -Wall -Wextra -Werror tests/climb_slots.cpp -o /tmp/sprint-climb-slots && /tmp/sprint-climb-slots
       - run: g++ -std=c++17 -Wall -Wextra -Werror tests/climb_gate.cpp -o /tmp/sprint-climb-gate && /tmp/sprint-climb-gate
+      - run: g++ -std=c++17 -Wall -Wextra -Werror tests/gait_mode.cpp -o /tmp/gait-mode && /tmp/gait-mode
       - run: g++ -std=c++17 -Wall -Wextra -Werror tests/turn_t2.cpp -o /tmp/sprint-turn && /tmp/sprint-turn
   windows:
     needs: verify
