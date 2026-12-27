@@ -1,6 +1,7 @@
 #pragma once
 #include "sprint_state.hpp"
 #include "gait_mode.hpp"
+#include "r3_tap.hpp"
 #include "save_filter.hpp"
 #include "climb_slots.hpp"
 #include "climb_gate.hpp"
@@ -77,7 +78,7 @@ void Log(const char* line) {
         file.open(path,std::ios::app);
     }
     if (!file) { file.clear(); file.open("G2NRSprint.log",std::ios::app); }
-    if (file) file << "[G2NRSprint 0.4.23] " << line << '\n';
+    if (file) file << "[G2NRSprint 0.4.24] " << line << '\n';
 }
 bool Focus() {
     HWND window=GetForegroundWindow();
@@ -1289,6 +1290,60 @@ bool ForwardHeld() {
         if (bindings[i] && zinput->KeyPressed(bindings[i])) return true;
     }
     return false;
+}
+// Native WalkCycle 0x69B021 calls _Stand (0x6B7490) when forward/back
+// input has been released. _Stand checks the RUN loop, not the preceding
+// start transition, so a long authored start otherwise finishes and triggers
+// a full-speed brake even after a tap. Preserve native control/physics;
+// only interrupt our exact R3 start, with the native same-layer stand fade.
+// 0x57B291..0x57B3E5 handles default StartAni and native FadeOutAni.
+// 0x57C85B/0x57CA09 suppresses automatic successor of a fading channel.
+void __fastcall StandR3(oCAniCtrl_Human*,void*);
+auto StandR3Hook=Union::CreateHook(SIGNATURE_OF(&oCAniCtrl_Human::_Stand),&StandR3,Union::HookType::Hook_Detours);
+void __fastcall StandR3(oCAniCtrl_Human* ai,void* edx) {
+    StandR3Hook(ai,edx);
+    if (!gaitR3 || !ai || !player || ai!=player->GetAnictrl() || ai->vob!=player || !Context() || !zinput) return;
+    auto* model=player->GetModel();
+    if (!model || ai->model!=model || !Compatible(model) || !OwnOverlay(*player)
+        || !PotionActive(model) || ai->state!=zCAIPlayer::zMV_STATE_STAND
+        || ai->aboveFloor < -20.f || ai->aboveFloor > 20.f || ai->waterLevel!=0
+        || ai->walkmode!=ANI_WALKMODE_RUN || player->GetInteractMob() || player->interactItem
+        || ClimbBusy(model) || LandingActive(model) || BrakingActive(model) || WadeBusy(model) || WadeNativeBusy(model)) return;
+    const int bs=player->GetBodyState(),body=bs&BS_ONLY_STATE;
+    if ((bs&BS_MOD_ACTIVE) || (body!=BS_RUN && body!=BS_SPRINT && body!=BS_STAND)) return;
+    const int action=ai->GetActionMode();
+    if (action!=ANI_ACTION_RUN && action!=ANI_ACTION_STAND) return;
+    const int mode=player->GetWeaponMode();
+    const bool mag=mode==NPC_WEAPON_MAG;
+    if (!mag && (mode!=NPC_WEAPON_NONE || player->GetLeftHand() || player->GetRightHand())) return;
+    const bool forward=ForwardHeld() || zinput->GetState(zLOGICKEY_UP)>.5f;
+    const bool other=zinput->GetState(zLOGICKEY_DOWN)>.5f || zinput->GetState(zLOGICKEY_STRAFELEFT)>.5f || zinput->GetState(zLOGICKEY_STRAFERIGHT)>.5f;
+    if (forward || other) return;
+    zCModelAni* start=nullptr;
+    for (int i=1;i<model->modelProtoList.GetNumInList();++i) {
+        auto* p=model->modelProtoList[i];
+        if (NamedPrototype(p,"G2NR_SPRINT_R3")) {
+            start=const_cast<zCModelAni*>(ProtoAni(p,mag?"T_MAGRUN_2_MAGRUNL":"T_RUN_2_RUNL"));break;
+        }
+    }
+    if (!start || start->aniID!=ai->_t_walk_2_walkl || model->GetAniFromAniID(start->aniID)!=start) return;
+    auto* active=model->GetActiveAni(start);
+    if (!active || active->protoAni!=start || !G2NRSprint::CancelR3Start(gaitR3,!forward,other,true,true,
+        active->isFadingOut!=0,active->actFrame,start->numFrames,start->fpsRate)) return;
+    auto* stand=model->GetAniFromAniID(ai->_s_walk);
+    if (!stand || !Eq(stand->aniName,mag?"S_MAGRUN":"S_RUN") || stand->aniType!=zMDL_ANI_TYPE_NORMAL
+        || stand->layer!=start->layer || stand->aniFlags.flagEndSync || stand->aniFlags.flagFly) return;
+    // Do not write animation prototypes, change frames or move the actor.
+    // Default start supplies a blend from the current pose, rather than a
+    // forced cut. Reacquire channels after StartAni (native can recycle them).
+    const float frame=active->actFrame;
+    model->StartAni(stand,zCModel::zMDL_STARTANI_DEFAULT);
+    auto* standing=model->GetActiveAni(stand);
+    if (!standing || standing->protoAni!=stand || standing->isFadingOut) return;
+    active=model->GetActiveAni(start);
+    if (active && active->protoAni==start && !active->isFadingOut) model->FadeOutAni(active);
+    char msg[128]{};
+    std::snprintf(msg,sizeof(msg),"R3 W release: canceled start at frame=%.2f via native stand blend",frame);Log(msg);
 }
 // The two calls at 0x6954C7 and 0x699894 start the native high pull via
 // oCAniCtrl_Human::StartAni( t_hang_2_stand, _s_walk ). Keep the original
