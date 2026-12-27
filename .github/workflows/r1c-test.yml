@@ -1,0 +1,28 @@
+name: Build separate R1C test
+on:
+  push:
+    branches: [test/r1c-g]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python experiments/r1c/package.py
+  windows:
+    needs: verify
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: powershell
+        run: ./experiments/r1c/Build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: R1C
+          path: release/R1C.vdf
+          if-no-files-found: error
