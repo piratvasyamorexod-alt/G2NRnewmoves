@@ -60,7 +60,7 @@ void Log(const char* line) {
         file.open(path,std::ios::app);
     }
     if (!file) { file.clear(); file.open("G2NRSprint.log",std::ios::app); }
-    if (file) file << "[G2NRSprint 0.4.20] " << line << '\n';
+    if (file) file << "[G2NRSprint 0.4.22] " << line << '\n';
 }
 bool Focus() {
     HWND window=GetForegroundWindow();
@@ -449,7 +449,7 @@ void SyncClimb(zCModel* model) {
     if (!owned || (climb.proto && climb.proto!=owned)) {climb.failed=true;RemoveClimb();return;}
     auto* pull=const_cast<zCModelAni*>(ProtoAni(owned,"T_HANG_2_STAND"));
     auto* exit=const_cast<zCModelAni*>(ProtoAni(owned,"T_RUN_2_RUNL"));
-    if (!pull || !exit || pull->aniID!=native->aniID || pull->numFrames!=62 || exit->numFrames!=35
+    if (!pull || !exit || pull->aniID!=native->aniID || pull->numFrames!=62 || exit->numFrames!=65
         || !pull->aniFlags.flagFly || exit->aniFlags.flagFly || !pull->aniFlags.flagVobPos || !exit->aniFlags.flagVobPos
         || std::fabs(pull->fpsRate-50.f)>.01f || std::fabs(exit->fpsRate-50.f)>.01f
         || !Eq(exit->nextAniName,"S_RUNL") || pull->aniID<0 || exit->aniID<0
@@ -526,7 +526,7 @@ void SyncMidClimb(zCModel* model) {
     if (!owned || (mid.proto && mid.proto!=owned)) {mid.failed=true;RemoveMidClimb();return;}
     auto* pull=const_cast<zCModelAni*>(ProtoAni(owned,MidPull));
     auto* exit=const_cast<zCModelAni*>(ProtoAni(owned,"T_RUN_2_RUNL"));
-    if (!pull || !exit || pull->aniID!=native->aniID || exit->aniID!=nativeExit->aniID || pull->numFrames!=41 || exit->numFrames!=20
+    if (!pull || !exit || pull->aniID!=native->aniID || exit->aniID!=nativeExit->aniID || pull->numFrames!=41 || exit->numFrames!=50
         || !pull->aniFlags.flagFly || exit->aniFlags.flagFly || !pull->aniFlags.flagVobPos || !exit->aniFlags.flagVobPos
         || std::fabs(pull->fpsRate-50.f)>.01f || std::fabs(exit->fpsRate-50.f)>.01f
         || !Eq(exit->nextAniName,"S_RUNL") || pull->aniID<0 || exit->aniID<0
@@ -607,7 +607,7 @@ void SyncLowClimb(zCModel* model) {
     if (!owned || (low.proto && low.proto!=owned)) {low.failed=true;RemoveLowClimb();return;}
     auto* pull=const_cast<zCModelAni*>(ProtoAni(owned,LowPull));
     auto* exit=const_cast<zCModelAni*>(ProtoAni(owned,"T_RUN_2_RUNL"));
-    if (!pull || !exit || pull->aniID!=native->aniID || exit->aniID!=nativeExit->aniID || pull->numFrames!=17 || exit->numFrames!=18
+    if (!pull || !exit || pull->aniID!=native->aniID || exit->aniID!=nativeExit->aniID || pull->numFrames!=17 || exit->numFrames!=48
         || !pull->aniFlags.flagFly || exit->aniFlags.flagFly || !pull->aniFlags.flagVobPos || !exit->aniFlags.flagVobPos
         || std::fabs(pull->fpsRate-50.f)>.01f || std::fabs(exit->fpsRate-50.f)>.01f
         || !Eq(exit->nextAniName,"S_RUNL") || pull->aniID<0 || exit->aniID<0
@@ -882,7 +882,7 @@ zCModelAni* TurnRun(zCModel* model,bool magic) {
         if (OwnPrototype(model->modelProtoList[i])) {proto=model->modelProtoList[i];break;}
     if (!proto) return nullptr;
     const auto* run=ProtoAni(proto,magic?"S_MAGRUNL":"S_RUNL");
-    if (!run||run->numFrames!=33||run->numNodes!=34||std::fabs(run->fpsRate-50.f)>.01f) return nullptr;
+    if (!run||run->numFrames!=57||run->numNodes!=34||std::fabs(run->fpsRate-100.f)>.01f) return nullptr;
     return const_cast<zCModelAni*>(run);
 }
 void BeginTurn(zCModel* model) {
@@ -943,7 +943,7 @@ void ApplyTurnNode(zCModelNodeInst* node,zCModel* model) {
     int index=-1;
     for (int j=1;j<34;++j) if (model->nodeList[j]==node) {index=j;break;}
     if (index<1||turnLayer.changed[index].valid) return;
-    // The magic run shares the complete R1 leg, pelvis and spine samples.
+    // The magic run shares the complete R3 leg, pelvis and spine samples.
     // Its right arm and hand are deliberately different: keep the rune pose.
     if (turnLayer.magic&&index>=15&&index<=19) return;
     int tableIndex=-1;
@@ -985,7 +985,7 @@ void ApplyTurnNode(zCModelNodeInst* node,zCModel* model) {
     c.valid=true;c.identity=node;
     if (!turnLayer.logged) {
         turnLayer.logged=true;char msg[160]{};
-        std::snprintf(msg,sizeof(msg),"T2 turn layer active: rate=%.1f weight=%.2f magic=%d",in.leg,w,turnLayer.magic);Log(msg);
+        std::snprintf(msg,sizeof(msg),"T2/R3 turn layer active: rate=%.1f weight=%.2f magic=%d",in.leg,w,turnLayer.magic);Log(msg);
     }
 }
 void __fastcall BlendPelvis(zCModelNodeInst*,void*,zCModel*);
@@ -1018,7 +1018,7 @@ void __fastcall BlendPelvis(zCModelNodeInst* node,void* edx,zCModel* model) {
         if (TakeoffName(n)&&ani->numFrames==21&&std::fabs(ani->fpsRate-25.f)<0.01f) {
             takeoff=true; lateTakeoff=lateTakeoff||active->actFrame>=18.f;
         } else if (Eq(n,"S_JUMP")&&ani->numFrames==1) hold=true;
-        else if (OrdinaryLandingName(n)&&ani->numFrames==41&&std::fabs(ani->fpsRate-50.f)<0.01f) landing=true;
+        else if (OrdinaryLandingName(n)&&ani->numFrames==71&&std::fabs(ani->fpsRate-50.f)<0.01f) landing=true;
         else {flatBlendModel=nullptr; flatBlendUntil=0; return;}
     }
     // Both feet approach the floor during the last few frames only on a
@@ -1256,11 +1256,11 @@ void BeforeClimbAdvance(zCModel* model) {
         }
     }
     if (running && running->nextAni && Eq(running->nextAni->aniName,"S_RUNL")) {
-        // Resolve the exact currently active R1, not the root's vanilla loop.
+        // Resolve the exact currently active R3, not the root's vanilla loop.
         const int runID=model->GetAniIDFromAniName(zSTRING("S_RUNL"));
         if (runID>=0) {
             auto* run=model->GetAniFromAniID(runID);
-            if (run && run->numFrames==33 && std::fabs(run->fpsRate-50.f)<.01f) running->nextAni=run;
+            if (run && run->numFrames==57 && std::fabs(run->fpsRate-100.f)<.01f) running->nextAni=run;
         }
     }
 }
@@ -1367,7 +1367,7 @@ bool BeforeMidAdvance(zCModel* model) {
         const int runID=model->GetAniIDFromAniName(zSTRING("S_RUNL"));
         if (runID>=0) {
             auto* run=model->GetAniFromAniID(runID);
-            if (run && run->numFrames==33 && std::fabs(run->fpsRate-50.f)<.01f) running->nextAni=run;
+            if (run && run->numFrames==57 && std::fabs(run->fpsRate-100.f)<.01f) running->nextAni=run;
         }
     }
     return true;
@@ -1484,7 +1484,7 @@ bool BeforeLowAdvance(zCModel* model) {
         const int runID=model->GetAniIDFromAniName(zSTRING("S_RUNL"));
         if (runID>=0) {
             auto* run=model->GetAniFromAniID(runID);
-            if (run && run->numFrames==33 && std::fabs(run->fpsRate-50.f)<.01f) running->nextAni=run;
+            if (run && run->numFrames==57 && std::fabs(run->fpsRate-100.f)<.01f) running->nextAni=run;
         }
     }
     return true;
@@ -1541,7 +1541,7 @@ zCModelAni* MovingFall(zCAIPlayer* ai,zCModelAni* native) {
         if (NamedPrototype(proto,expectedProto) && ProtoAni(proto,name)==replacement) ownsReplacement=true;
     }
     if (!ownsReplacement || !replacement || !Eq(replacement->aniName,name) || !Eq(replacement->nextAniName,next)
-        || replacement->aniType!=zMDL_ANI_TYPE_NORMAL || replacement->numFrames!=49
+        || replacement->aniType!=zMDL_ANI_TYPE_NORMAL || replacement->numFrames!=79
         || std::fabs(replacement->fpsRate-50.f)>.01f) return native;
     Log(mode==NPC_WEAPON_MAG?"moving fall landing (magic)":"moving fall landing (normal)");
     return replacement;

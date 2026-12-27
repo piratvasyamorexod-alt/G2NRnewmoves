@@ -1,0 +1,193 @@
+{
+  "G2NR_SPRINT-S_RUNL.MAN": {
+    "frames": 57,
+    "fps": 100,
+    "min_floor_mm": 0.2794025476548967,
+    "speed_start_m_s": 6.942830432206392,
+    "speed_end_m_s": 6.9490739847533405,
+    "rot_step_deg": 11.240956126208435,
+    "quantization": 0.003114770427037339
+  },
+  "bridge_acc_RUN": {
+    "max_stance_reach_error_cm": 2.4306897448550053e-13,
+    "duration": 0.6,
+    "max_vertical_clearance_adjustment_cm": 1.6277555876411418
+  },
+  "G2NR_SPRINT-T_RUN_2_RUNL.MAN": {
+    "frames": 47,
+    "fps": 50.0,
+    "min_floor_mm": -2.252622889640108,
+    "speed_start_m_s": 0.021427701227366924,
+    "speed_end_m_s": 6.9425751976668835,
+    "rot_step_deg": 23.56529392156167,
+    "quantization": 0.0035640769638192182,
+    "prefix": 17,
+    "seam_max": 0.003564076963812113
+  },
+  "G2NR_SPRINT_LAND-T_JUMP_2_RUNL.MAN": {
+    "frames": 71,
+    "fps": 50.0,
+    "min_floor_mm": -5.641088666889829,
+    "speed_start_m_s": 2.081174187362194,
+    "speed_end_m_s": 6.94206482404843,
+    "rot_step_deg": 23.56529392156167,
+    "quantization": 0.004815999884158373,
+    "prefix": 41,
+    "seam_max": 0.004815999884158373
+  },
+  "G2NR_SPRINT_FALL-T_FALLDN_2_RUNL.MAN": {
+    "frames": 79,
+    "fps": 50.0,
+    "min_floor_mm": -0.39318001276164694,
+    "speed_start_m_s": 3.046900514513254,
+    "speed_end_m_s": 6.944651562720537,
+    "rot_step_deg": 23.56529392156167,
+    "quantization": 0.004751413100919422,
+    "prefix": 49,
+    "seam_max": 0.004665792919695377
+  },
+  "G2NR_SPRINT_CLIMB-T_RUN_2_RUNL.MAN": {
+    "frames": 65,
+    "fps": 50.0,
+    "min_floor_mm": -1.5856352429366893,
+    "speed_start_m_s": 0.9726253570988774,
+    "speed_end_m_s": 6.944092665798962,
+    "rot_step_deg": 23.56529392156167,
+    "quantization": 0.004519669571891427,
+    "prefix": 35,
+    "seam_max": 0.004518456757068634
+  },
+  "G2NR_SPRINT_MCLIMB-T_RUN_2_RUNL.MAN": {
+    "frames": 50,
+    "fps": 50.0,
+    "min_floor_mm": -0.8544328291482017,
+    "speed_start_m_s": 0.2677671960555017,
+    "speed_end_m_s": 6.944095951039344,
+    "rot_step_deg": 23.56529392156167,
+    "quantization": 0.003570207394659519,
+    "prefix": 20,
+    "seam_max": 0.0035300003364682198
+  },
+  "G2NR_SPRINT_LCLIMB-T_RUN_2_RUNL.MAN": {
+    "frames": 48,
+    "fps": 50.0,
+    "min_floor_mm": -1.2181369515400675,
+    "speed_start_m_s": 1.7327812761068344,
+    "speed_end_m_s": 6.942328431643546,
+    "rot_step_deg": 23.56529392156167,
+    "quantization": 0.003733319230377674,
+    "prefix": 18,
+    "seam_max": 0.003681094851344824
+  },
+  "bridge_brake_RUNL": {
+    "max_stance_reach_error_cm": 1.7880423587487285e-13,
+    "duration": 0.3,
+    "max_vertical_clearance_adjustment_cm": 0.392602235435815
+  },
+  "G2NR_SPRINT-T_RUNL_2_RUN.MAN": {
+    "frames": 41,
+    "fps": 50.0,
+    "min_floor_mm": -7.305027147418279,
+    "speed_start_m_s": 6.920076941605657,
+    "speed_end_m_s": 0.0,
+    "rot_step_deg": 29.02003710345929,
+    "quantization": 0.001970418496057391,
+    "brake_native_offset": 15,
+    "seam_max": 0.0019557722844183445
+  },
+  "bridge_brake_RUNR": {
+    "max_stance_reach_error_cm": 3.2964224846397335e-13,
+    "duration": 0.3,
+    "max_vertical_clearance_adjustment_cm": 0.3447900861116231
+  },
+  "G2NR_SPRINT-T_RUNR_2_RUN.MAN": {
+    "frames": 41,
+    "fps": 50.0,
+    "min_floor_mm": -7.292327211670262,
+    "speed_start_m_s": 6.920076941605657,
+    "speed_end_m_s": 0.0,
+    "rot_step_deg": 29.40595661568806,
+    "quantization": 0.001970418496057391,
+    "brake_native_offset": 15,
+    "seam_max": 0.0019557722844183445
+  },
+  "G2NR_SPRINT-S_MAGRUNL.MAN": {
+    "frames": 57,
+    "fps": 100,
+    "min_floor_mm": 0.2794025476548967,
+    "speed_start_m_s": 6.942830432206392,
+    "speed_end_m_s": 6.9490739847533405,
+    "rot_step_deg": 11.240956126208435,
+    "quantization": 0.003114770427037339
+  },
+  "bridge_acc_MAGRUN": {
+    "max_stance_reach_error_cm": 2.4306897448550053e-13,
+    "duration": 0.6,
+    "max_vertical_clearance_adjustment_cm": 1.6277555876411418
+  },
+  "G2NR_SPRINT-T_MAGRUN_2_MAGRUNL.MAN": {
+    "frames": 47,
+    "fps": 50.0,
+    "min_floor_mm": -1.0237506034206234,
+    "speed_start_m_s": 0.017845992697402835,
+    "speed_end_m_s": 6.942091159289703,
+    "rot_step_deg": 23.56529392156167,
+    "quantization": 0.003560683123112085,
+    "prefix": 17,
+    "seam_max": 0.0035260231234133244
+  },
+  "G2NR_SPRINT_LAND-T_JUMP_2_MAGRUNL.MAN": {
+    "frames": 71,
+    "fps": 50.0,
+    "min_floor_mm": -5.641088666889829,
+    "speed_start_m_s": 2.081174187362194,
+    "speed_end_m_s": 6.94206482404843,
+    "rot_step_deg": 23.56529392156167,
+    "quantization": 0.004815999884158373,
+    "prefix": 41,
+    "seam_max": 0.004815999884158373
+  },
+  "G2NR_SPRINT_MFALL-T_FALLDN_2_RUNL.MAN": {
+    "frames": 79,
+    "fps": 50.0,
+    "min_floor_mm": -0.39318001276164694,
+    "speed_start_m_s": 3.046900514513254,
+    "speed_end_m_s": 6.944651562720537,
+    "rot_step_deg": 23.56529392156167,
+    "quantization": 0.004751413100919422,
+    "prefix": 49,
+    "seam_max": 0.004665792919695377
+  },
+  "bridge_brake_MAGRUNL": {
+    "max_stance_reach_error_cm": 1.7880423587487285e-13,
+    "duration": 0.3,
+    "max_vertical_clearance_adjustment_cm": 0.392602235435815
+  },
+  "G2NR_SPRINT-T_MAGRUNL_2_MAGRUN.MAN": {
+    "frames": 41,
+    "fps": 50.0,
+    "min_floor_mm": -7.295659248970079,
+    "speed_start_m_s": 6.920667475089431,
+    "speed_end_m_s": 0.0,
+    "rot_step_deg": 28.956246558953442,
+    "quantization": 0.0019677230156960324,
+    "brake_native_offset": 15,
+    "seam_max": 0.0019677230156958103
+  },
+  "bridge_brake_MAGRUNR": {
+    "max_stance_reach_error_cm": 3.2964224846397335e-13,
+    "duration": 0.3,
+    "max_vertical_clearance_adjustment_cm": 0.3447900861116231
+  },
+  "G2NR_SPRINT-T_MAGRUNR_2_MAGRUN.MAN": {
+    "frames": 41,
+    "fps": 50.0,
+    "min_floor_mm": -7.296183202528823,
+    "speed_start_m_s": 6.920705110765994,
+    "speed_end_m_s": 0.0,
+    "rot_step_deg": 29.420229780469906,
+    "quantization": 0.001964274328202009,
+    "brake_native_offset": 15,
+    "seam_max": 0.001964274328202009
+  }
+}

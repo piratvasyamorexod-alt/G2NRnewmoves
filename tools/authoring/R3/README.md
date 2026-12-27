@@ -1,0 +1,3 @@
+# R3 source integration
+
+Keep a separate checkout of the exact 0.4.20 T2 commit f68632c8e1e41d2d2590a802f3fcc5a0359c50e7. Set R3_T2_BASELINE to its root, R3_HANDOFF to an extracted copy of the user's R3 package containing scene/rig_and_tracks.npz. Source inputs are not republished here. Run build.py and turn_r3.py, then check_turn.py (NumPy/SciPy). Output is under the handoff's integration directory, not the live game or repository. Review and copy the changed resources and table manually, update manifest digests, test. The C++ layer samples the new table at native active-animation phase. U2 remains on its separate R1 diagnostic branch.

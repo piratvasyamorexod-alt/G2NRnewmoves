@@ -1,5 +1,5 @@
 // Engine-neutral additive pose sampler. C++11 or later, no external dependencies.
-// Input MUST be a fresh local HUMANS R1 pose, row-major [34][4][4], cm,
+// Input MUST be a fresh local HUMANS R3 pose, row-major [34][4][4], cm,
 // column vector convention. One State per actor. No root / movement writes.
 #pragma once
 #include "TurnT2Data.hpp"
@@ -55,12 +55,12 @@ struct Sample {
         v=clamp(v,-145,145);row=0;
         while(row<5 && v>data::rates[row+1])++row;
         u=(v-data::rates[row])/(data::rates[row+1]-data::rates[row]);
-        phase=std::fmod(phase,32.);if(phase<0)phase+=32.;
-        if(phase>=32.)phase=0;
+        phase=std::fmod(phase,56.);if(phase<0)phase+=56.;
+        if(phase>=56.)phase=0;
         key=int(phase);t=phase-key;
     }
     Vec point(int r,int f,int j)const{
-        const float* p=data::pose+((r*33+f)*20+j)*3;
+        const float* p=data::pose+((r*57+f)*20+j)*3;
         return {p[0],p[1],p[2]};
     }
     Vec get(int j)const{
@@ -79,8 +79,8 @@ template<class T> void rotate(T (&m)[4][4],Vec v){
         m[0][k]=T(p.x);m[1][k]=T(p.y);m[2][k]=T(p.z);
     }
 }
-// Phase in animation keys [0,32). Pass normalized cycle time * 32, no restart.
-// Apply once after sampling R1, before hierarchy evaluation or terrain IK.
+// Phase in animation keys [0,56). Pass normalized cycle time * 56, no restart.
+// Apply once after sampling R3, before hierarchy evaluation or terrain IK.
 template<class T> void apply(T (&local)[34][4][4],double phase,Channels in,double layerWeight=1.){
     if(!std::isfinite(phase)||!std::isfinite(layerWeight)||!std::isfinite(in.leg)||
        !std::isfinite(in.body)||!std::isfinite(in.look))return;
