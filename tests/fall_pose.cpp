@@ -5,6 +5,12 @@
 using namespace G2NRSprint::fallpose;
 double norm(Vec v){return std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);}
 int main(){
+    assert(hardCandidate(350.,900.,100.,2.));
+    assert(!hardCandidate(350.,900.,350.,2.));
+    assert(!hardCandidate(54.,365.,20.,2.));
+    assert(!hardCandidate(350.,900.,100.,-20.));
+    assert(!hardCandidate(350.,900.,100.,100.));
+
     assert(jointIndex(0)==-1 && jointIndex(7)==-1 && jointIndex(24)==-1);
     assert(jointIndex(26)>=0);
     for(bool magic:{false,true}){

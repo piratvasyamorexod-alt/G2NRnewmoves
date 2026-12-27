@@ -16,7 +16,10 @@ jobs:
           python-version: '3.12'
       - run: python tools/package.py --check
       - run: python tests/r1_final_assets.py
+      - run: python tests/native_faith_assets.py
+      - run: python tests/native_hard_assets.py
       - run: g++ -std=c++17 -Wall -Wextra -Werror tests/fall_pose.cpp -o /tmp/fall-pose && /tmp/fall-pose
+      - run: g++ -std=c++17 -Wall -Wextra -Werror tests/native_fall_slots.cpp -o /tmp/native-fall-slots && /tmp/native-fall-slots
       - run: g++ -std=c++17 -Wall -Wextra -Werror tests/u2_trace.cpp -o /tmp/u2-trace && /tmp/u2-trace
       - run: python tests/u2_analyzer.py
       - run: g++ -std=c++17 -Wall -Wextra -Werror tests/state.cpp -o /tmp/sprint-state && /tmp/sprint-state

@@ -1,5 +1,5 @@
 {
-  "version": "0.4.29",
+  "version": "0.4.30",
   "entries": [
     {
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT-S_MAGRUNL.MAN",
@@ -482,6 +482,90 @@
       "file": "G2NR_SPRINT_R3_MFALL.MSB",
       "size": 416,
       "sha256": "d6e914b83935689f615802c079ca97b74983f16db53ef7db37fd3e156fb969e6",
+      "attributes": 32
+    },
+    {
+      "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_FAITH-T_FALLDN_2_RUNL.MAN",
+      "file": "G2NR_SPRINT_FAITH-T_FALLDN_2_RUNL.MAN",
+      "size": 20368,
+      "sha256": "bcab31183056100ba1a94df76d388694d60b60ed017db04ac0744f1642c72639",
+      "attributes": 32
+    },
+    {
+      "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_FAITH.MDH",
+      "file": "G2NR_SPRINT_FAITH.MDH",
+      "size": 2861,
+      "sha256": "d85be6b4415c0c277817d42dfab66127aaba166caba6fe1b10c46cb36b555a72",
+      "attributes": 32
+    },
+    {
+      "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_FAITH.MSB",
+      "file": "G2NR_SPRINT_FAITH.MSB",
+      "size": 363,
+      "sha256": "dee7609d7d0613ec679a81906a09b31b7cbb367ed48e826b21a21f4a542c901e",
+      "attributes": 32
+    },
+    {
+      "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_MFAITH-T_FALLDN_2_RUNL.MAN",
+      "file": "G2NR_SPRINT_MFAITH-T_FALLDN_2_RUNL.MAN",
+      "size": 20376,
+      "sha256": "7414fe213326289cfdf84f98266497b51e1258444780f6be35ef20fd59d0b498",
+      "attributes": 32
+    },
+    {
+      "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_MFAITH.MDH",
+      "file": "G2NR_SPRINT_MFAITH.MDH",
+      "size": 2861,
+      "sha256": "d85be6b4415c0c277817d42dfab66127aaba166caba6fe1b10c46cb36b555a72",
+      "attributes": 32
+    },
+    {
+      "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_MFAITH.MSB",
+      "file": "G2NR_SPRINT_MFAITH.MSB",
+      "size": 368,
+      "sha256": "357c0b52d6c30b4942b5066f72ca49602aa64b789bdb9e31536de5486628c8e1",
+      "attributes": 32
+    },
+    {
+      "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_HARD_RUN-T_FALLDN_2_RUNL.MAN",
+      "file": "G2NR_SPRINT_HARD_RUN-T_FALLDN_2_RUNL.MAN",
+      "size": 23638,
+      "sha256": "0c86748ec43eb6be83d8c2110d74c5991c8bfa49ce507a7d6c77cb1704558226",
+      "attributes": 32
+    },
+    {
+      "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_HARD_RUN.MDH",
+      "file": "G2NR_SPRINT_HARD_RUN.MDH",
+      "size": 2861,
+      "sha256": "d85be6b4415c0c277817d42dfab66127aaba166caba6fe1b10c46cb36b555a72",
+      "attributes": 32
+    },
+    {
+      "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_HARD_RUN.MSB",
+      "file": "G2NR_SPRINT_HARD_RUN.MSB",
+      "size": 347,
+      "sha256": "fce6a3c833e5c8d6d922a65449fef5983429caba5d4b3309236ade7c69499872",
+      "attributes": 32
+    },
+    {
+      "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_HARD_STAND-T_FALLDN_2_STAND.MAN",
+      "file": "G2NR_SPRINT_HARD_STAND-T_FALLDN_2_STAND.MAN",
+      "size": 28130,
+      "sha256": "6a76057022e477f0fcd9dd92f850d8e050adf1cd8acb470ea9ca0ebe39357129",
+      "attributes": 32
+    },
+    {
+      "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_HARD_STAND.MDH",
+      "file": "G2NR_SPRINT_HARD_STAND.MDH",
+      "size": 2861,
+      "sha256": "d85be6b4415c0c277817d42dfab66127aaba166caba6fe1b10c46cb36b555a72",
+      "attributes": 32
+    },
+    {
+      "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_HARD_STAND.MSB",
+      "file": "G2NR_SPRINT_HARD_STAND.MSB",
+      "size": 307,
+      "sha256": "a75bf388f71b59baf955a4ba7f925c8bd739b3b24911b970bbd0be5b1633b0ed",
       "attributes": 32
     }
   ]

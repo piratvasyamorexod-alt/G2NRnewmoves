@@ -94,6 +94,13 @@ struct FloorSignal {
         previous=floor;seen=true;
     }
 };
+// Conservative hard impacts: native landing event still decides damage.
+// This authored low-start starts nearly stationary, so do not select it
+// on a moving V6 landing or on an invalid terrain measurement.
+inline bool hardCandidate(double drop,double down,double horizontal,double floor){
+    return std::isfinite(drop)&&std::isfinite(down)&&std::isfinite(horizontal)&&std::isfinite(floor)&&
+           drop>=180.&&drop<=650.&&down>=650.&&down<=1400.&&horizontal>=0.&&horizontal<=120.&&floor>=-8.&&floor<=12.;
+}
 // Per-fall decision, never global RNG or frame-by-frame random. Weight
 // slightly toward Faith2 for higher observed vertical speed. Unknown
 // observation conservatively uses the original V6.
