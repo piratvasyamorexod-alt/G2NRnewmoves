@@ -78,7 +78,7 @@ void Log(const char* line) {
         file.open(path,std::ios::app);
     }
     if (!file) { file.clear(); file.open("G2NRSprint.log",std::ios::app); }
-    if (file) file << "[G2NRSprint 0.4.24] " << line << '\n';
+    if (file) file << "[G2NRSprint 0.4.25] " << line << '\n';
 }
 bool Focus() {
     HWND window=GetForegroundWindow();
@@ -790,7 +790,7 @@ void SelectGait(bool fast) {
     midArmed=false;lowArmed=false;
     landOverlayFailed=false;fallOverlayFailed=false;lastLandSignature=0;
     previousLanding=false;previousBraking=false;
-    Log(fast?"gait selected: potion R3 (25 km/h)":"gait selected: normal Y R1 (18.7 km/h)");
+    Log(fast?"gait selected: potion R3 (25 km/h)":"gait selected: normal Y R1B (18.7 km/h)");
 }
 void Remove() {
     // Never dereference a remembered hero or model after a world transition.
@@ -1250,7 +1250,7 @@ void Tick() {
     if (!selected) {
         if (gaitR3) r3Failed=true; else state.enabled=false;
         Remove(); Log("overlay application failed or not selected; native fallback");
-    } else { Log(gaitR3?"R3 potion overlay applied":"R1 Y overlay applied"); SyncLanding(player->GetModel()); SyncFall(player->GetModel()); SyncClimb(player->GetModel()); SyncMidClimb(player->GetModel()); SyncLowClimb(player->GetModel()); }
+    } else { Log(gaitR3?"R3 potion overlay applied":"R1B Y overlay applied"); SyncLanding(player->GetModel()); SyncFall(player->GetModel()); SyncClimb(player->GetModel()); SyncMidClimb(player->GetModel()); SyncLowClimb(player->GetModel()); }
 }
 int __fastcall HandleY(oCGame*,void*,int);
 auto KeyHook=Union::CreateHook(SIGNATURE_OF(&oCGame::HandleEvent),&HandleY,Union::HookType::Hook_Detours);
