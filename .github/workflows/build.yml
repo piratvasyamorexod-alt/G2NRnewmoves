@@ -1,7 +1,7 @@
 name: Build G2NRSprint
 on:
   push:
-    branches: [main, feat/highclimb-c3, diag/highclimb-transition, feat/midclimb-m2, feat/lowclimb-l2, feat/turn-t2]
+    branches: [main, feat/highclimb-c3, diag/highclimb-transition, feat/midclimb-m2, feat/lowclimb-l2, feat/turn-t2, diag/uturn-u2]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -20,6 +20,7 @@ jobs:
       - run: g++ -std=c++17 -Wall -Wextra -Werror tests/climb_slots.cpp -o /tmp/sprint-climb-slots && /tmp/sprint-climb-slots
       - run: g++ -std=c++17 -Wall -Wextra -Werror tests/climb_gate.cpp -o /tmp/sprint-climb-gate && /tmp/sprint-climb-gate
       - run: g++ -std=c++17 -Wall -Wextra -Werror tests/turn_t2.cpp -o /tmp/sprint-turn && /tmp/sprint-turn
+      - run: g++ -std=c++17 -Wall -Wextra -Werror tests/u2_trace.cpp -o /tmp/u2-trace && /tmp/u2-trace
   windows:
     needs: verify
     runs-on: windows-2022

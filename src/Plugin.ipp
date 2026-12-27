@@ -5,6 +5,9 @@
 #include "climb_gate.hpp"
 #include "TurnT2.hpp"
 #include "turn_guard.hpp"
+#include "U2Trace.hpp"
+#include <locale>
+#include <iomanip>
 #include <cstring>
 #include <array>
 #include <climits>
@@ -60,7 +63,7 @@ void Log(const char* line) {
         file.open(path,std::ios::app);
     }
     if (!file) { file.clear(); file.open("G2NRSprint.log",std::ios::app); }
-    if (file) file << "[G2NRSprint 0.4.20] " << line << '\n';
+    if (file) file << "[G2NRSprint 0.4.21] " << line << '\n';
 }
 bool Focus() {
     HWND window=GetForegroundWindow();
@@ -750,7 +753,9 @@ void RemoveWhenGrounded(const char* reason) {
     Remove();
 }
 void ClearTurn();
+void U2StopTrace();
 void Reset() {
+    U2StopTrace();
     ClearTurn();
     disabledBrakeSince=0;disabledBrakeModel=nullptr;
     previousLanding=false; previousLandingBody=-1; previousBraking=false;
@@ -885,6 +890,118 @@ zCModelAni* TurnRun(zCModel* model,bool magic) {
     if (!run||run->numFrames!=33||run->numNodes!=34||std::fabs(run->fpsRate-50.f)>.01f) return nullptr;
     return const_cast<zCModelAni*>(run);
 }
+// U2 diagnostic build: native intent observation only. Neither hook changes
+// parameters, return values, physics, rotation, animation IDs or pose.
+// G2A 0x69AF5B calls PC_Turnings before 0x69AF7E calls PC_GoForward.
+// PC_Turnings calls Turn(0x6AE540), which passes the returned angle to
+// zCVob::RotateWorld at 0x6AEA19. A camera yaw alone is not intent.
+struct U2TraceState {
+    std::ofstream out;
+    G2NRSprint::u2diag::History history;
+    ULONGLONG until=0,epoch=0;
+    std::uint32_t lastGame=0,forwardTime=0;
+    bool seen=false,forwardSeen=false,first=true,failed=false;
+    unsigned capture=0,rows=0,turnCalls=0,forwardCalls=0;
+    double turnRequest=0.,turnApplied=0.,turnYaw=0.,intentX=0.,intentZ=0.;
+    int turnMode=-1;
+};
+U2TraceState u2Trace;
+bool U2Watching() {
+    return u2Trace.until && GetTickCount64()<u2Trace.until && !state.saving && !changingWorld && !shuttingDown;
+}
+void U2ClearSamples() {
+    u2Trace.history.reset();u2Trace.seen=false;u2Trace.forwardSeen=false;
+    u2Trace.first=true;u2Trace.turnCalls=0;u2Trace.forwardCalls=0;
+    u2Trace.turnRequest=0.;u2Trace.turnApplied=0.;u2Trace.turnYaw=0.;u2Trace.turnMode=-1;
+    u2Trace.intentX=0.;u2Trace.intentZ=0.;
+}
+void U2StopTrace() {
+    u2Trace.until=0;U2ClearSamples();if(u2Trace.out.is_open())u2Trace.out.flush();
+}
+void U2StartTrace() {
+    if(u2Trace.failed||u2Trace.rows>=60000)return;
+    if(!u2Trace.out.is_open()) {
+        wchar_t exe[32768]{};const DWORD n=GetModuleFileNameW(nullptr,exe,static_cast<DWORD>(sizeof(exe)/sizeof(exe[0])));
+        if(n>0&&n<sizeof(exe)/sizeof(exe[0])) u2Trace.out.open(std::filesystem::path(exe).parent_path()/L"G2NRSprint-U2.csv",std::ios::trunc);
+        if(!u2Trace.out){u2Trace.out.clear();u2Trace.out.open("G2NRSprint-U2.csv",std::ios::trunc);}
+        if(!u2Trace.out){u2Trace.failed=true;Log("U2 trace file unavailable; gameplay unchanged");return;}
+        u2Trace.out.imbue(std::locale::classic());u2Trace.out<<std::fixed<<std::setprecision(6);
+        u2Trace.out<<"time_s,vx_m_s,vz_m_s,intent_x,intent_z,phase,mode,w,y,ground,water,blocked,load,stage,foot,capture,game_ms,dt_game_s,velocity_valid,native_forward_calls,forward_fresh,bound_w,strafe,back,heading_deg,turn_calls,turn_request,turn_native_deg,turn_observed_deg,turn_mode,body,action,walkmode,above_floor,ai_state,force_halt,phase_active,root_trans_x,root_trans_z,model_velocity_x,model_velocity_z,time_scale,t2_weight\n";
+        u2Trace.epoch=GetTickCount64();
+    }
+    U2ClearSamples();++u2Trace.capture;u2Trace.until=GetTickCount64()+25000;
+    Log("U2 diagnostic capture started (25 seconds); moves unchanged");
+}
+bool U2PlayerAI(oCAniCtrl_Human* ai) {
+    return U2Watching()&&ai&&player&&ai==player->GetAnictrl()&&ai->vob==player&&player->GetHomeWorld()&&ztimer;
+}
+float __fastcall U2ObserveTurn(oCAniCtrl_Human*,void*,float,int);
+auto U2TurnHook=Union::CreateHook(SIGNATURE_OF(&oCAniCtrl_Human::Turn),&U2ObserveTurn,Union::HookType::Hook_Detours);
+float __fastcall U2ObserveTurn(oCAniCtrl_Human* ai,void* edx,float amount,int mode) {
+    const bool watch=U2PlayerAI(ai);double before=0.;
+    if(watch){const auto dir=player->GetAtVectorWorld();before=G2NRSprint::u2diag::angle(dir[0],dir[2]);}
+    const float result=U2TurnHook(ai,edx,amount,mode);
+    if(watch&&U2PlayerAI(ai)) {
+        const auto dir=player->GetAtVectorWorld();const auto after=G2NRSprint::u2diag::angle(dir[0],dir[2]);
+        ++u2Trace.turnCalls;u2Trace.turnMode=mode;
+        if(std::isfinite(amount))u2Trace.turnRequest+=amount;
+        if(std::isfinite(result))u2Trace.turnApplied+=result;
+        u2Trace.turnYaw+=G2NRSprint::u2diag::wrap(after-before);
+    }
+    return result;
+}
+void __fastcall U2ObserveForward(oCAniCtrl_Human*,void*);
+auto U2ForwardHook=Union::CreateHook(SIGNATURE_OF(&oCAniCtrl_Human::PC_GoForward),&U2ObserveForward,Union::HookType::Hook_Detours);
+void __fastcall U2ObserveForward(oCAniCtrl_Human* ai,void* edx) {
+    U2ForwardHook(ai,edx);
+    if(!U2PlayerAI(ai))return;
+    const auto dir=player->GetAtVectorWorld();const double norm=std::hypot(double(dir[0]),double(dir[2]));
+    if(!std::isfinite(norm)||norm<.1)return;
+    u2Trace.forwardSeen=true;u2Trace.forwardTime=static_cast<std::uint32_t>(ztimer->totalTime);
+    u2Trace.intentX=double(dir[0])/norm;u2Trace.intentZ=double(dir[2])/norm;++u2Trace.forwardCalls;
+}
+struct U2ObservedStage {const char* name="other";const char* foot="";float phase=-1.f;bool active=false;};
+U2ObservedStage U2Stage(zCModel* model,bool magic) {
+    if(!model||!Compatible(model))return {};
+    const char* names[]={magic?"T_MAGRUNL_2_MAGRUN":"T_RUNL_2_RUN",magic?"T_MAGRUNR_2_MAGRUN":"T_RUNR_2_RUN",magic?"T_MAGRUN_2_MAGRUNL":"T_RUN_2_RUNL",magic?"S_MAGRUNL":"S_RUNL"};
+    for(int i=1;i<model->modelProtoList.GetNumInList();++i) {
+        auto* p=model->modelProtoList[i];if(!OwnPrototype(p))continue;
+        for(int j=0;j<4;++j) {
+            auto* proto=const_cast<zCModelAni*>(ProtoAni(p,names[j]));if(!proto)continue;
+            const auto* active=model->GetActiveAni(proto);
+            if(!active||active->protoAni!=proto||active->isFadingOut||!std::isfinite(active->actFrame))continue;
+            return {j<2?"brake":j==2?"accel":"run",j==0?"L":j==1?"R":"",active->actFrame,true};
+        }
+    }
+    return {};
+}
+void U2TraceFrame(zCModel* model) {
+    if(!u2Trace.until)return;
+    if(!U2Watching()||u2Trace.rows>=60000){U2StopTrace();Log("U2 diagnostic capture ended");return;}
+    if(!player||!model||model!=player->GetModel()||!player->GetHomeWorld()||!ztimer||!Context())return;
+    const auto* ai=player->GetAnictrl();if(!ai||ai->model!=model||ai->vob!=player)return;
+    const auto time=static_cast<std::uint32_t>(ztimer->totalTime);
+    if(u2Trace.seen&&time==u2Trace.lastGame)return;
+    u2Trace.seen=true;u2Trace.lastGame=time;
+    const auto pos=player->GetPositionWorld();const auto dir=player->GetAtVectorWorld();
+    const auto motion=u2Trace.history.sample(time,pos[0],pos[2]);
+    const bool w=zinput&&zinput->GetState(zLOGICKEY_UP)>.5f;
+    const bool strafe=zinput&&(zinput->GetState(zLOGICKEY_STRAFELEFT)>.5f||zinput->GetState(zLOGICKEY_STRAFERIGHT)>.5f);
+    const bool back=zinput&&zinput->GetState(zLOGICKEY_DOWN)>.5f;
+    const bool fresh=G2NRSprint::u2diag::fresh(time,u2Trace.forwardTime,u2Trace.forwardSeen);
+    const bool intent=fresh&&w&&!strafe&&!back;
+    const double ix=intent?u2Trace.intentX:0.,iz=intent?u2Trace.intentZ:0.;
+    const int weapon=player->GetWeaponMode(),bs=player->GetBodyState()&BS_ONLY_STATE;
+    const bool magic=weapon==NPC_WEAPON_MAG,free=weapon==NPC_WEAPON_NONE&&!player->GetLeftHand()&&!player->GetRightHand();
+    const auto stage=U2Stage(model,magic);
+    const bool ground=ai->state==zCAIPlayer::zMV_STATE_STAND&&ai->aboveFloor>=-20.f&&ai->aboveFloor<=20.f;
+    const double heading=G2NRSprint::u2diag::angle(dir[0],dir[2]);
+    u2Trace.out<<double(GetTickCount64()-u2Trace.epoch)*.001<<','<<motion.vx<<','<<motion.vz<<','<<ix<<','<<iz<<','<<(stage.name[0]=='r'?stage.phase:-1.f)<<','<<(magic?"rune":free?"free":"other")<<','<<w<<','<<state.enabled<<','<<ground<<','<<(ai->waterLevel!=0)<<','<<int(ai->forceModelHalt)<<','<<u2Trace.first<<','<<stage.name<<','<<stage.foot<<','<<u2Trace.capture<<','<<time<<','<<motion.dt<<','<<motion.valid<<','<<u2Trace.forwardCalls<<','<<fresh<<','<<ForwardHeld()<<','<<strafe<<','<<back<<','<<heading<<','<<u2Trace.turnCalls<<','<<u2Trace.turnRequest<<','<<u2Trace.turnApplied<<','<<u2Trace.turnYaw<<','<<u2Trace.turnMode<<','<<bs<<','<<ai->GetActionMode()<<','<<ai->walkmode<<','<<ai->aboveFloor<<','<<int(ai->state)<<','<<int(ai->forceModelHalt)<<','<<stage.phase<<','<<model->vobTrans[0]<<','<<model->vobTrans[2]<<','<<model->modelVelocity[0]<<','<<model->modelVelocity[2]<<','<<model->timeScale<<','<<turnLayer.weight<<'\n';
+    u2Trace.first=false;u2Trace.turnCalls=0;u2Trace.forwardCalls=0;u2Trace.turnMode=-1;u2Trace.turnRequest=0.;u2Trace.turnApplied=0.;u2Trace.turnYaw=0.;
+    ++u2Trace.rows;if((u2Trace.rows%32)==0)u2Trace.out.flush();
+    if(!u2Trace.out){u2Trace.failed=true;U2StopTrace();Log("U2 trace write failed; gameplay unchanged");}
+}
+
 void BeginTurn(zCModel* model) {
     if (!player||model!=player->GetModel()) return;
     UndoTurn(model);
@@ -1160,6 +1277,7 @@ int __fastcall HandleY(oCGame* game,void* edx,int key) {
     }
     if (state.press()) {
         Log(state.enabled?"Y: sprint enabled":"Y: sprint disabled");
+        if(state.enabled) U2StartTrace();
     }
     return TRUE;
 }
@@ -1617,7 +1735,7 @@ void __fastcall AdvanceAnis(zCModel* model,void* edx) {
     struct TurnScope {
         zCModel* m; bool hero;
         explicit TurnScope(zCModel* p):m(p),hero(p&&player&&p==player->GetModel()) {if (hero) BeginTurn(m);}
-        ~TurnScope(){if (hero) EndTurn(m);}
+        ~TurnScope(){if (hero) {EndTurn(m);U2TraceFrame(m);}}
     } turnScope(model);
     if (model && player && model==player->GetModel()) {
         // C5 gets first priority. M2 is an independent native automatic
@@ -1661,7 +1779,7 @@ void __fastcall Save(oCGame* game,void* edx,int slot,zBOOL globals) {
     // a particularly bad moment if a brake/acceleration is in progress.
     struct SavingScope {
         bool prior;
-        SavingScope():prior(state.saving) {state.saving=true;}
+        SavingScope():prior(state.saving) {U2StopTrace();state.saving=true;}
         ~SavingScope() {state.saving=prior;}
     } guard;
     SaveHook(game,edx,slot,globals);
