@@ -14,3 +14,15 @@ HUMANS*.MAN с плаванием, переходами вброд и соотв
 KM_Anims.mod / Anims_Addon.vdf, если размер позволит.
 
 Windows EXE скомпилирован под x64; исходник проверен в Linux на тестовом VDF.
+
+v2: поддержка стандартного VDF (80) и Union ZippedStream (160).
+В manifest.txt записываются внутренние timestamps архивов, флаги,
+список VDF из [FILES] игровых INI, а также пропущенные битые записи.
+Это кандидаты, а не определение активного профиля GothicStarter.
+Не нужно запускать повторно, если ZIP от первого сборщика содержит все
+нужные кадры и графы из активного мода.
+
+Формат ZippedStream сверен с ZenKit, src/Vfs.cc:
+https://github.com/GothicKit/ZenKit/blob/main/src/Vfs.cc
+Правила монтирования:
+https://gothic-modding-community.github.io/gmc/zengin/general_info/vdfs/#loading
