@@ -1,5 +1,5 @@
 {
-  "version": "0.4.31",
+  "version": "0.4.32",
   "entries": [
     {
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT-S_MAGRUNL.MAN",
@@ -550,8 +550,8 @@
     {
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_HARD_STAND-T_FALLDN_2_STAND.MAN",
       "file": "G2NR_SPRINT_HARD_STAND-T_FALLDN_2_STAND.MAN",
-      "size": 28130,
-      "sha256": "6a76057022e477f0fcd9dd92f850d8e050adf1cd8acb470ea9ca0ebe39357129",
+      "size": 28125,
+      "sha256": "e64b53e5ffff91c183d2d6a81b7e7b8bee56d379be9daf6f38b78e8d4c350e23",
       "attributes": 32
     },
     {
@@ -564,8 +564,8 @@
     {
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_HARD_STAND.MSB",
       "file": "G2NR_SPRINT_HARD_STAND.MSB",
-      "size": 307,
-      "sha256": "a75bf388f71b59baf955a4ba7f925c8bd739b3b24911b970bbd0be5b1633b0ed",
+      "size": 302,
+      "sha256": "6577a9204e5f37bcc02a427ef96f8f218646dc6e26b97928a4002c91e3a718c6",
       "attributes": 32
     }
   ]

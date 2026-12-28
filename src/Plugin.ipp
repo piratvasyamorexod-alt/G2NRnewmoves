@@ -84,7 +84,7 @@ void Log(const char* line) {
         file.open(path,std::ios::app);
     }
     if (!file) { file.clear(); file.open("G2NRSprint.log",std::ios::app); }
-    if (file) file << "[G2NRSprint 0.4.31] " << line << '\n';
+    if (file) file << "[G2NRSprint 0.4.32] " << line << '\n';
 }
 bool Focus() {
     HWND window=GetForegroundWindow();
@@ -357,7 +357,7 @@ NativeFallVariant nativeFallVariants[]={
     {"G2NR_SPRINT_FAITH","G2NR_SPRINT_FAITH.MDS","T_FALLDN_2_RUNL","S_RUNL",49,false,NativeFallKind::Faith,{},false,false,0},
     {"G2NR_SPRINT_MFAITH","G2NR_SPRINT_MFAITH.MDS","T_FALLDN_2_RUNL","S_MAGRUNL",49,true,NativeFallKind::Faith,{},false,false,0},
     {"G2NR_SPRINT_HARD_RUN","G2NR_SPRINT_HARD_RUN.MDS","T_FALLDN_2_RUNL","S_RUNL",57,false,NativeFallKind::HardRun,{},false,false,0},
-    {"G2NR_SPRINT_HARD_STAND","G2NR_SPRINT_HARD_STAND.MDS","T_FALLDN_2_STAND","S_RUN",68,false,NativeFallKind::HardStand,{},false,false,0}
+    {"G2NR_SPRINT_HARD_STAND","G2NR_SPRINT_HARD_STAND.MDS","T_FALLDN_2_STAND","",68,false,NativeFallKind::HardStand,{},false,false,0}
 };
 bool VariantPresent(zCModel* model,const NativeFallVariant& variant) {
     if(!model||!variant.slot.proto)return false;
@@ -1606,16 +1606,27 @@ zCModelAni* RecordFallLanding(zCAIPlayer* ai,zCModelAni* native,zCModelAni* sele
     // Only confirmed non-damaging native T_FALLDN_2_STAND impacts, strongly
     // vertical and slow horizontally. The authored Hard clips start from rest;
     // replacing a 4m/s running landing would incorrectly discard momentum.
+    const bool hardKinematic=G2NRSprint::fallpose::hardCandidate(drop,down,forward,ai->aboveFloor);
     const bool hard=valid&&!mag&&!gaitR3&&FallPoseAllowed(model)&&
         ProtoAni(model->modelProtoList[0],"T_FALLDN_2_STAND")==native&&
         DetectLandingVariant(model)==LandVariant::Normal&&!ConflictingRunOverlay(model)&&
-        G2NRSprint::fallpose::hardCandidate(drop,down,forward,ai->aboveFloor);
-    if(hard&&w&&eligible&&ai->CheckEnoughSpaceMoveForward(1)){
+        hardKinematic;
+    const bool hardSpace=hard&&w&&eligible&&ai->CheckEnoughSpaceMoveForward(1);
+    if(hardSpace){
         auto* replacement=ArmNativeFall(model,selected,false,NativeFallKind::HardRun);
         if(replacement!=selected){variant="Hard-Low-Start";selected=replacement;}
     }else if(hard&&!w&&selected==native){
         auto* replacement=ArmNativeFall(model,selected,false,NativeFallKind::HardStand);
         if(replacement!=selected){variant="Hard-Stand";selected=replacement;}
+    }
+    if(drop>=180.&&forward<=120.){
+        bool runReady=false,standReady=false;
+        for(auto& v:nativeFallVariants)if(!v.slot.failed&&VariantPresent(model,v)&&v.slot.ani){
+            if(v.kind==NativeFallKind::HardRun)runReady=true;
+            if(v.kind==NativeFallKind::HardStand)standReady=true;
+        }
+        char gate[220]{};std::snprintf(gate,sizeof(gate),"hard gate #%u: kinematic=%d valid=%d graph=%d W=%d runReady=%d standReady=%d space=%d chosen=%s",
+            fallPose.serial,hardKinematic,valid,hard,w,runReady,standReady,hardSpace,variant);Log(gate);
     }
     if(eligible&&std::strcmp(variant,"V6")==0){
         const bool chosen=G2NRSprint::fallpose::chooseFaith2(now^(fallPose.serial*0x85ebca6bu)^
