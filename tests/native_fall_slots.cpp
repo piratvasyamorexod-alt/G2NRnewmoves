@@ -11,5 +11,17 @@ int main(){
  assert(!slot.bind(&alt,&faith,2));assert(slot.bind(&alt,&faith,1));assert(slot.set(false)&&lookup()==&base);
  assert(slot.set(true)&&lookup()==&faith);assert(slot.set(false)&&lookup()==&base);
  assert(slot.set(true)&&slot.set(true));alt.protoAnis[1]=&alien;assert(!slot.set(false));assert(lookup()==&alien);
- assert(original.protoAnis[1]==&native&&fallback.protoAnis[1]==&base);std::puts("native landing slot: existing ID, hide, arm, restore and foreign-owner refusal checked");
+ assert(original.protoAnis[1]==&native&&fallback.protoAnis[1]==&base);
+ // Two magic/normal alternatives may share one existing ID but never
+ // become visible simultaneously, including a re-entrant impact.
+ Ani magV6{5},magFaith{6};Proto m1{{{nullptr,&magV6,nullptr}}},m2{{{nullptr,&magFaith,nullptr}}};
+ G2NRSprint::NativeFallSlot<Proto,Ani> v6,mf;
+ assert(v6.bind(&m1,&magV6,1)&&v6.set(false));
+ assert(mf.bind(&m2,&magFaith,1)&&mf.set(false));
+ assert(!G2NRSprint::nativeFallSlotConflicts(v6,mf));
+ assert(v6.set(true)&&G2NRSprint::nativeFallSlotConflicts(mf,v6));
+ assert(v6.set(false)&&!G2NRSprint::nativeFallSlotConflicts(mf,v6));
+ assert(mf.set(true)&&G2NRSprint::nativeFallSlotConflicts(v6,mf));
+ assert(mf.set(false)&&!G2NRSprint::nativeFallSlotConflicts(v6,mf));
+std::puts("native landing slot: existing ID, hide, arm, restore and foreign-owner refusal checked");
 }

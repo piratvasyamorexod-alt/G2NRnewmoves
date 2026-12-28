@@ -18,4 +18,8 @@ template<class Proto,class Ani> struct NativeFallSlot {
         proto=p;ani=a;id=i;armed=true;return true;
     }
 };
+template<class Proto,class Ani>
+bool nativeFallSlotConflicts(const NativeFallSlot<Proto,Ani>& requested,const NativeFallSlot<Proto,Ani>& other){
+    return &requested!=&other&&requested.id>=0&&requested.id==other.id&&other.armed;
+}
 }

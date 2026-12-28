@@ -84,7 +84,7 @@ void Log(const char* line) {
         file.open(path,std::ios::app);
     }
     if (!file) { file.clear(); file.open("G2NRSprint.log",std::ios::app); }
-    if (file) file << "[G2NRSprint 0.4.33] " << line << '\n';
+    if (file) file << "[G2NRSprint 0.4.34] " << line << '\n';
 }
 bool Focus() {
     HWND window=GetForegroundWindow();
@@ -215,6 +215,12 @@ bool RemoveOwned(const char* mds) {
     return true;
 }
 
+bool NativeFallBusy(zCModel* model) {
+    if(!model)return false;
+    for(const char* name:{"S_FALLDN","S_FALL","S_FALLB","S_FALLEN","S_FALLENB","T_FALLDN_2_STAND","T_FALLEN_2_STAND","T_FALLENB_2_STAND"})
+        if(ActiveByName(model,name))return true;
+    return false;
+}
 bool LandingActive(zCModel* model) {
     if (!model) return false;
     for (int i=1;i<model->modelProtoList.GetNumInList();++i) {
@@ -328,7 +334,7 @@ void SyncLanding(zCModel* model) {
     if (!player || !model || landOverlayFailed) return;
     const auto signature=LandSignature(model);
     if (signature==lastLandSignature) return;
-    if (LandingActive(model) || OwnMotionActive(model,false) || WadeBusy(model) || WadeNativeBusy(model)) return;
+    if (LandingActive(model) || NativeFallBusy(model) || OwnMotionActive(model,false) || WadeBusy(model) || WadeNativeBusy(model)) return;
     const auto variant=DetectLandingVariant(model);
     const bool normal=HasOverlay(*player,LandOverlay) && HasLandingModel(model,ModeProto("G2NR_SPRINT_LAND"));
     const bool acro=HasOverlay(*player,AcroLandOverlay) && HasLandingModel(model,ModeProto("G2NR_SPRINT_ALAND"));
@@ -346,7 +352,7 @@ void SyncLanding(zCModel* model) {
 // Authored alternate landing MANs. Prepare one sparse overlay for the present
 // compatible weapon mode while grounded. The native V6 lookup remains visible
 // until a confirmed impact is about to start the alternate on its existing ID.
-enum class NativeFallKind { Faith,HardRun,HardStand };
+enum class NativeFallKind { Faith,MagicV6,HardRun,HardStand };
 struct NativeFallVariant {
     const char* name; const char* overlay; const char* animation; const char* next;
     int frames; bool magic; NativeFallKind kind;
@@ -355,6 +361,7 @@ struct NativeFallVariant {
 };
 NativeFallVariant nativeFallVariants[]={
     {"G2NR_SPRINT_FAITH","G2NR_SPRINT_FAITH.MDS","T_FALLDN_2_RUNL","S_RUNL",49,false,NativeFallKind::Faith,{},false,false,0},
+    {"G2NR_SPRINT_MFALL","G2NR_SPRINT_MFALL.MDS","T_FALLDN_2_RUNL","S_MAGRUNL",49,true,NativeFallKind::MagicV6,{},false,false,0},
     {"G2NR_SPRINT_MFAITH","G2NR_SPRINT_MFAITH.MDS","T_FALLDN_2_RUNL","S_MAGRUNL",49,true,NativeFallKind::Faith,{},false,false,0},
     {"G2NR_SPRINT_HARD_RUN","G2NR_SPRINT_HARD_RUN.MDS","T_FALLDN_2_RUNL","S_RUNL",57,false,NativeFallKind::HardRun,{},false,false,0},
     {"G2NR_SPRINT_HARD_STAND","G2NR_SPRINT_HARD_STAND.MDS","T_FALLDN_2_STAND","",68,false,NativeFallKind::HardStand,{},false,false,0}
@@ -402,8 +409,8 @@ void PrepareNativeFallVariant(zCModel* model,NativeFallVariant& v) {
     if(!base||base->aniID<0||(stand?!NativeFrames(root,v.animation,11):base->aniType!=zMDL_ANI_TYPE_BLEND))return;
     const int id=base->aniID;auto* prior=model->GetAniFromAniID(id);
     const zCModelAni* expected=stand?base:nullptr;
-    if(!stand)for(int i=1;i<model->modelProtoList.GetNumInList();++i){auto* proto=model->modelProtoList[i];if(NamedPrototype(proto,v.magic?"G2NR_SPRINT_MFALL":"G2NR_SPRINT_FALL"))expected=ProtoAni(proto,v.animation);}
-    if(!prior||prior!=expected||prior->numFrames!=(stand?11:49)||std::fabs(prior->fpsRate-(stand?25.f:50.f))>.01f||!Eq(prior->nextAniName,v.next))return;
+    if(!stand)for(int i=1;i<model->modelProtoList.GetNumInList();++i){auto* proto=model->modelProtoList[i];if(NamedPrototype(proto,"G2NR_SPRINT_FALL"))expected=ProtoAni(proto,v.animation);}
+    if(!prior||prior!=expected||prior->numFrames!=(stand?11:49)||std::fabs(prior->fpsRate-(stand?25.f:50.f))>.01f||!Eq(prior->nextAniName,stand?"":"S_RUNL"))return;
     if(v.slot.proto&&!v.slot.set(true)){v.slot.failed=true;return;}
     if(!ApplyOwned(v.overlay)){if(v.slot.proto)v.slot.set(false);v.slot.failed=true;Log("native variant apply rejected; own slot hidden");return;}
     model=player->GetModel();zCModelPrototype* proto=nullptr;
@@ -421,9 +428,18 @@ void PrepareNativeFallVariant(zCModel* model,NativeFallVariant& v) {
     }
     char msg[140]{};std::snprintf(msg,sizeof(msg),"native variant prepared (hidden slot): %s",v.name);Log(msg);
 }
-void SyncNativeFallVariants(zCModel* model,bool magic) {
-    if(!model||gaitR3||!state.enabled||!MovementSafe()||!Compatible(model)||ConflictingRunOverlay(model))return;
-    for(auto& v:nativeFallVariants)if(v.magic==magic)PrepareNativeFallVariant(player->GetModel(),v);
+bool FallPreparationIdle(zCModel* model) {
+    if(!model||!player||!MovementSafe()||NativeFallBusy(model)||LandingActive(model)||OwnMotionActive(model,false)||ForwardHeld())return false;
+    auto* ai=player->GetAnictrl();const int body=player->GetBodyState()&BS_ONLY_STATE;
+    if(!ai||body!=BS_STAND||ai->waterLevel!=0||ai->aboveFloor < -12.f||ai->aboveFloor >12.f)return false;
+    const auto* active=ai->GetLayerAni(1);
+    return !active||!active->protoAni||Eq(active->protoAni->aniName,"S_RUN")||Eq(active->protoAni->aniName,"S_MAGRUN")||Eq(active->protoAni->aniName,"S_STAND");
+}
+void SyncNativeFallVariants(zCModel* model,bool /*weaponMode*/) {
+    if(!model||gaitR3||!state.enabled||!FallPreparationIdle(model)||!Compatible(model)||ConflictingRunOverlay(model))return;
+    // Preload all five sparse variants at one neutral boundary. Rune draw/
+    // sheathe never removes or applies a fall overlay.
+    for(auto& v:nativeFallVariants)PrepareNativeFallVariant(player->GetModel(),v);
 }
 NativeFallVariant* NativeFallVariantFor(zCModel* model,zCModelAni* ani) {
     for(auto& v:nativeFallVariants)if(VariantPresent(model,v)&&v.slot.ani==ani&&v.slot.armed)return &v;
@@ -433,6 +449,9 @@ zCModelAni* ArmNativeFall(zCModel* model,zCModelAni* original,bool magic,NativeF
     for(auto& v:nativeFallVariants){
         if(v.magic!=magic||v.kind!=kind||v.slot.failed||!VariantPresent(model,v)||!v.slot.ani||
            v.slot.armed||model->GetAniFromAniID(v.slot.id)!=original)continue;
+        bool busy=false;
+        for(auto& other:nativeFallVariants)if(VariantPresent(model,other)&&G2NRSprint::nativeFallSlotConflicts(v.slot,other.slot))busy=true;
+        if(busy)continue;
         // The prototype already owns this existing ID and is pinned. No
         // startup graph changes; flip just its own one sparse entry now.
         if(!v.slot.set(true)||model->GetAniFromAniID(v.slot.id)!=v.slot.ani){
@@ -448,8 +467,26 @@ zCModelAni* ArmNativeFall(zCModel* model,zCModelAni* original,bool magic,NativeF
 // A single mode-specific fall overlay is active at a time; the mode may
 // change only on safe ground, never during a running landing or in flight.
 void SyncFall(zCModel* model) {
-    if (!player || !model || LandingActive(model) || OwnMotionActive(model,false) || WadeBusy(model) || WadeNativeBusy(model)) return;
+    if (!player || !model || LandingActive(model) || NativeFallBusy(model) || OwnMotionActive(model,false) || WadeBusy(model) || WadeNativeBusy(model)) return;
     if (fallOverlayFailed || landOverlayFailed || !HasLandingModel(model,ModeProto("G2NR_SPRINT_LAND"))) { RemoveFall(); return; }
+    if(!gaitR3){
+        // Keep the normal V6 as the sole visible moving-fall fallback; both
+        // magic alternatives live in pinned sparse slots, normally hidden.
+        if(HasOverlay(*player,FallOverlay)&&HasLandingModel(model,"G2NR_SPRINT_FALL")){
+            SyncNativeFallVariants(model,false);return;
+        }
+        if(!FallPreparationIdle(model))return;
+        if(DetectLandingVariant(model)!=LandVariant::Normal)return;
+        RemoveFall();
+        model=player->GetModel();
+        if(!model||HasOverlay(*player,FallOverlay)||HasLandingModel(model,"G2NR_SPRINT_FALL"))return;
+        const bool applied=ApplyOwned(FallOverlay);model=player->GetModel();
+        if(!applied||!HasOverlay(*player,FallOverlay)||!HasLandingModel(model,"G2NR_SPRINT_FALL")){
+            RemoveFall();fallOverlayFailed=true;Log("fall overlay unavailable; native fallback");return;
+        }
+        Log("native-ID fall overlay applied (persistent normal base)");
+        SyncNativeFallVariants(model,false);return;
+    }
     const bool mag=player->GetWeaponMode()==NPC_WEAPON_MAG;
     const char* desired=mag?MagFallOverlay:FallOverlay;
     const char* desiredName=ModeProto(mag?"G2NR_SPRINT_MFALL":"G2NR_SPRINT_FALL");
@@ -921,7 +958,7 @@ void Remove() {
 void RemoveWhenGrounded(const char* reason) {
     if (!player) return;
     auto* model=player->GetModel();
-    if (ClimbBusy(model) || LandingActive(model) || BrakingActive(model) || WadeBusy(model) || WadeNativeBusy(model)) return;
+    if (ClimbBusy(model) || LandingActive(model) || NativeFallBusy(model) || BrakingActive(model) || WadeBusy(model) || WadeNativeBusy(model)) return;
     const auto* ai=player->GetAnictrl();
     const int body=player->GetBodyState() & BS_ONLY_STATE;
     if (ai && (body==BS_JUMP || body==BS_FALL ||
@@ -1583,6 +1620,7 @@ void ApplyFallNode(zCModelNodeInst* node,zCModel* model) {
 // Called only when the native impact actually occurs. The original engine
 // short-fall redirect has already made its own compatibility checks.
 // Do not choose a different animation ID or change its native root/damage.
+zCModelAni* MagicExitTarget(zCModel*,bool);
 zCModelAni* RecordFallLanding(zCAIPlayer* ai,zCModelAni* native,zCModelAni* selected){
     if(!ai||!native||!selected||!player||ai!=player->GetAnictrl()||
        ai->vob!=player||!ztimer||!MotionEnabled())return selected;
@@ -1605,6 +1643,26 @@ zCModelAni* RecordFallLanding(zCAIPlayer* ai,zCModelAni* native,zCModelAni* sele
     const bool valid=fallPose.observation.valid&&now-fallPose.observation.ms<=250u;
     const double drop=fallPose.observation.drop(),down=-fallPose.observation.up,forward=fallPose.observation.horizontal;
     const bool w=ForwardHeld(),mag=player->GetWeaponMode()==NPC_WEAPON_MAG;
+    if(mag&&!gaitR3&&w&&selected==native&&FallPoseAllowed(model)&&OwnOverlay(*player)&&
+       ProtoAni(model->modelProtoList[0],"T_FALLDN_2_STAND")==native&&
+       NativeFrames(model->modelProtoList[0],"T_FALLDN_2_STAND",11)&&
+       DetectLandingVariant(model)==LandVariant::Normal&&!ConflictingRunOverlay(model)&&
+       MagicExitTarget(model,true)&&MagicExitTarget(model,false)){
+        const int id=model->GetAniIDFromAniName(zSTRING("T_FALLDN_2_RUNL"));
+        auto* prior=id>=0?model->GetAniFromAniID(id):nullptr;
+        bool owned=false;
+        for(int i=1;i<model->modelProtoList.GetNumInList();++i)
+            if(NamedPrototype(model->modelProtoList[i],"G2NR_SPRINT_FALL")&&
+               prior&&ProtoAni(model->modelProtoList[i],"T_FALLDN_2_RUNL")==prior)owned=true;
+        if(owned&&prior->numFrames==49&&std::fabs(prior->fpsRate-50.f)<.01f&&Eq(prior->nextAniName,"S_RUNL")){
+            const bool faith=G2NRSprint::fallpose::chooseFaith2(now^(fallPose.serial*0x85ebca6bu)^
+                static_cast<std::uint32_t>(GetTickCount64()),down,valid);
+            auto* p=faith?ArmNativeFall(model,prior,true,NativeFallKind::Faith):prior;
+            if(p!=prior){selected=p;variant="Faith2-native";}
+            else{p=ArmNativeFall(model,prior,true,NativeFallKind::MagicV6);if(p!=prior){selected=p;variant="Magic-V6-native";}}
+            if(selected!=native)Log("moving fall landing (magic; preloaded slot)");
+        }
+    }
     // Only confirmed non-damaging native T_FALLDN_2_STAND impacts, strongly
     // vertical and slow horizontally. The authored Hard clips start from rest;
     // replacing a 4m/s running landing would incorrectly discard momentum.
@@ -2295,7 +2353,7 @@ zCModelAni* MagicExitTarget(zCModel* model,bool forward) {
 void SyncMagicFallSuccessor(zCModel* model) {
     if(!model||!player||model!=player->GetModel()||player->GetWeaponMode()!=NPC_WEAPON_MAG||
         !MotionEnabled()||gaitR3||changingWorld||shuttingDown||state.saving||!Context())return;
-    if(!HasLandingModel(model,"G2NR_SPRINT_MFALL")||!MagicExitTarget(model,true)||!MagicExitTarget(model,false))return;
+    if(!MagicExitTarget(model,true)||!MagicExitTarget(model,false))return;
     for(int i=1;i<model->modelProtoList.GetNumInList();++i){
         auto* p=model->modelProtoList[i];
         if(!NamedPrototype(p,"G2NR_SPRINT_MFALL")&&!NamedPrototype(p,"G2NR_SPRINT_MFAITH"))continue;
@@ -2387,7 +2445,7 @@ zCModelAni* MovingFall(zCAIPlayer* ai,zCModelAni* native) {
     if (DetectLandingVariant(model)!=LandVariant::Normal || ConflictingRunOverlay(model)
         || ProtoAni(model->modelProtoList[0],"T_FALLDN_2_STAND")!=native) return native;
     const bool mag=mode==NPC_WEAPON_MAG;
-    if(mag&&!gaitR3&&(!MagicExitTarget(model,true)||!MagicExitTarget(model,false)))return native;
+    if(mag&&!gaitR3)return native; // RecordFallLanding selects hidden magic slot.
     const char* expectedOverlay=mag?MagFallOverlay:FallOverlay;
     const char* expectedProto=ModeProto(mag?"G2NR_SPRINT_MFALL":"G2NR_SPRINT_FALL");
     const char* otherProto=ModeProto(mag?"G2NR_SPRINT_FALL":"G2NR_SPRINT_MFALL");
@@ -2415,6 +2473,7 @@ auto FallLandingHook=Union::CreateHook(SIGNATURE_OF(static_cast<void(zCAIPlayer:
     &LandAndStart,Union::HookType::Hook_Detours);
 void __fastcall LandAndStart(zCAIPlayer* ai,void* edx,zCModelAni* native) {
     auto* selected=ai?MovingFall(ai,native):native;
+    selected=RecordFallLanding(ai,native,selected);
     if (selected==native && native && ai && player && ai==player->GetAnictrl()
         && MotionEnabled() && Eq(native->aniName,"T_FALLDN_2_STAND")) {
         char msg[160]{};
@@ -2425,7 +2484,6 @@ void __fastcall LandAndStart(zCAIPlayer* ai,void* edx,zCModelAni* native) {
             player->GetBodyState() & BS_ONLY_STATE,ai->waterLevel);
         Log(msg);
     }
-    selected=RecordFallLanding(ai,native,selected);
     if(ai&&player&&ai==player->GetAnictrl()&&ai->vob==player&&player->GetWeaponMode()==NPC_WEAPON_MAG&&
        fallPose.landingEventLogged&&FallPoseIdentity(player->GetModel())){UndoFall(player->GetModel());fallPose.airScope=false;}
     auto* v=player&&ai&&ai==player->GetAnictrl()&&ai->vob==player?NativeFallVariantFor(player->GetModel(),selected):nullptr;
