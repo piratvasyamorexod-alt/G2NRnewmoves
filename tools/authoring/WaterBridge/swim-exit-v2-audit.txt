@@ -1,0 +1,21 @@
+400hz floor 0.1155230200053019 max bone rotation per frame 24.618738569216635 (np.int64(2), np.int64(16)) leg max 20.291581084346017 travel 196.31263033164925
+0 rootY 55.9 hip/knee/foot yz [[1.4, -0.3], [-19.9, -35.0], [-29.6, -78.8]] knee deg 159.3
+3 rootY 56.3 hip/knee/foot yz [[-1.3, 0.0], [-18.8, -37.0], [-22.2, -81.8]] knee deg 159.1
+6 rootY 57.0 hip/knee/foot yz [[-3.7, 0.3], [-25.3, -34.3], [-23.5, -79.2]] knee deg 145.5
+9 rootY 58.2 hip/knee/foot yz [[-3.0, 0.2], [-33.2, -27.0], [-24.7, -71.1]] knee deg 120.6
+12 rootY 59.8 hip/knee/foot yz [[-3.4, 0.4], [-40.0, -16.5], [-23.2, -58.0]] knee deg 91.9
+15 rootY 61.7 hip/knee/foot yz [[-3.9, 0.8], [-44.4, 4.4], [-37.8, -40.1]] knee deg 76.5
+18 rootY 64.0 hip/knee/foot yz [[-3.0, 0.9], [-36.7, 23.9], [-46.2, -20.0]] knee deg 67.8
+21 rootY 66.3 hip/knee/foot yz [[-1.6, 0.4], [-23.8, 34.8], [-48.7, -2.5]] knee deg 66.6
+24 rootY 68.1 hip/knee/foot yz [[-1.3, 0.6], [-11.1, 40.3], [-50.7, 19.2]] knee deg 75.9
+27 rootY 69.4 hip/knee/foot yz [[-0.7, 0.7], [-7.7, 41.0], [-52.5, 37.8]] knee deg 95.8
+30 rootY 71.0 hip/knee/foot yz [[0.4, -0.9], [-13.3, 37.6], [-57.5, 29.8]] knee deg 99.7
+33 rootY 73.3 hip/knee/foot yz [[0.6, -1.9], [-17.3, 34.9], [-59.9, 20.7]] knee deg 97.6
+36 rootY 76.1 hip/knee/foot yz [[0.4, -2.3], [-22.7, 31.4], [-62.7, 11.0]] knee deg 97.4
+39 rootY 79.0 hip/knee/foot yz [[0.1, -2.6], [-28.9, 26.1], [-65.6, 0.1]] knee deg 100.0
+42 rootY 82.2 hip/knee/foot yz [[-0.1, -2.9], [-35.1, 18.3], [-68.6, -11.6]] knee deg 107.2
+45 rootY 85.0 hip/knee/foot yz [[-0.2, -3.0], [-39.0, 9.6], [-69.2, -23.7]] knee deg 114.3
+48 rootY 87.3 hip/knee/foot yz [[-0.2, -3.2], [-40.9, 0.3], [-68.6, -35.1]] knee deg 123.3
+51 rootY 87.4 hip/knee/foot yz [[-0.1, -3.2], [-40.5, -9.6], [-66.0, -46.5]] knee deg 133.7
+
+400Hz sole slip after contact (right 29.25–52 keys): 0.047 cm. Left final contact 50.5–52 keys: 0.048 cm. Offline only.
