@@ -1,0 +1,12 @@
+Rig: BIP01 frames 66 duration 1.3
+400Hz minimum mesh height above illustrative bed (cm): 0.22619537695715142
+contact interval 28 40 min/ max lowest vertex cm 0.33846221362851203 2.1441271489010054
+contact horizontal drift cm (rolling min-vertex) 0.4486448304360451
+contact interval 29 39 min/ max lowest vertex cm 0.33847601812780237 0.3413726559652739
+contact horizontal drift cm (rolling min-vertex) 0.0020645171810119638
+contact interval 35 52 min/ max lowest vertex cm 0.3711251429601585 0.6103772704077581
+contact horizontal drift cm (rolling min-vertex) 0.30029538380017246
+triple-contact frames <= 1 cm: [34 35 36 37 38 39]
+seam start/end max error 4.440892098500626e-16 2.220446049250313e-16
+largest local rotation per 20ms 24.618738569216625 during native stroke; arms from frame8 onward max 23.707533373710515
+preview only: water surface/bed anchor 65cm illustrative, not runtime validated; V4 for support on reachable bed; no forced action lock.
