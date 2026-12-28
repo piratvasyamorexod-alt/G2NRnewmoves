@@ -1,7 +1,7 @@
 name: Build G2NRSprint
 on:
   push:
-    branches: [main, feat/highclimb-c3, diag/highclimb-transition, feat/midclimb-m2, feat/lowclimb-l2, feat/turn-t2, feat/sprint-r3, fix/potion-r3, fix/r3-release, feat/r1b-run, diag/u2-r1b, feat/r1h-run, feat/r1-final, feat/fall-air3]
+    branches: [main, feat/highclimb-c3, diag/highclimb-transition, feat/midclimb-m2, feat/lowclimb-l2, feat/turn-t2, feat/sprint-r3, fix/potion-r3, fix/r3-release, feat/r1b-run, diag/u2-r1b, feat/r1h-run, feat/r1-final, feat/fall-air3, diag/water-transition]
   pull_request:
   workflow_dispatch:
 permissions:

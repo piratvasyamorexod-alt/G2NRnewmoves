@@ -84,7 +84,7 @@ void Log(const char* line) {
         file.open(path,std::ios::app);
     }
     if (!file) { file.clear(); file.open("G2NRSprint.log",std::ios::app); }
-    if (file) file << "[G2NRSprint 0.4.30] " << line << '\n';
+    if (file) file << "[G2NRSprint 0.4.31] " << line << '\n';
 }
 bool Focus() {
     HWND window=GetForegroundWindow();
@@ -936,8 +936,10 @@ void RemoveWhenGrounded(const char* reason) {
 }
 void ClearTurn();
 void U2StopTrace();
+void WaterTraceReset();
 void Reset() {
     U2StopTrace();
+    WaterTraceReset();
     ClearTurn();
     ClearFall();
     disabledBrakeSince=0;disabledBrakeModel=nullptr;
@@ -1242,6 +1244,98 @@ void U2TraceFrame(zCModel* model) {
     u2Trace.first=false;u2Trace.turnCalls=0;u2Trace.forwardCalls=0;u2Trace.turnMode=-1;u2Trace.turnRequest=0.;u2Trace.turnApplied=0.;u2Trace.turnYaw=0.;
     ++u2Trace.rows;if((u2Trace.rows%32)==0)u2Trace.out.flush();
     if(!u2Trace.out){u2Trace.failed=true;U2StopTrace();Log("U2 trace write failed; gameplay unchanged");}
+}
+
+
+// 0.4.31 water boundary diagnostic. No ray casts, state manipulation, animation
+// overrides, physics calls, or writes to cached collision fields. Observe only
+// the hero's existing collision spatial sample and native blended pose.
+struct WaterTraceState {
+    std::ofstream out;
+    ULONGLONG epoch=0,wetUntil=0;
+    std::uint32_t lastGame=0;
+    unsigned episode=0,rows=0;
+    bool seen=false,failed=false;
+} waterTrace;
+void WaterTraceReset() {
+    waterTrace.wetUntil=0;waterTrace.seen=false;
+    if(waterTrace.out.is_open())waterTrace.out.flush();
+}
+bool WaterTraceOpen() {
+    if(waterTrace.failed||waterTrace.rows>=16000)return false;
+    if(waterTrace.out.is_open())return true;
+    wchar_t exe[32768]{};const DWORD n=GetModuleFileNameW(nullptr,exe,static_cast<DWORD>(sizeof(exe)/sizeof(exe[0])));
+    if(n>0&&n<sizeof(exe)/sizeof(exe[0]))waterTrace.out.open(std::filesystem::path(exe).parent_path()/L"G2NRSprint-water.csv",std::ios::trunc);
+    if(!waterTrace.out){waterTrace.out.clear();waterTrace.out.open("G2NRSprint-water.csv",std::ios::trunc);}
+    if(!waterTrace.out){waterTrace.failed=true;Log("water trace unavailable; gameplay unchanged");return false;}
+    waterTrace.epoch=GetTickCount64();
+    auto& out=waterTrace.out;out.imbue(std::locale::classic());out<<std::fixed<<std::setprecision(4);
+    out<<"time_s,episode,game_ms,y,w,back,strafe,weapon,hands_busy,body,action,state,water_level,old_water_level,above_floor,feet_y,head_y,knee_depth,chest_depth,spatial_valid,floor_poly,water_poly,floor_vob,stair,floor_y,water_y,depth,steep_up,steep_down,block,actor_x,actor_y,actor_z,at_x,at_y,at_z,root_trans_x,root_trans_y,root_trans_z,time_scale,wade_overlay";
+    for(const char* name:{"root","pelvis","lhand","rhand","lfoot","rfoot"})
+        out<<','<<name<<"_x,"<<name<<"_y,"<<name<<"_z";
+    for(int i=0;i<6;++i)out<<",ani"<<i<<",type"<<i<<",phase"<<i<<",frames"<<i<<",fps"<<i<<",fade"<<i<<",weight"<<i;
+    out<<'\n';out.flush();
+    Log("water trace started: native depth, pelvis blend, contact coordinates; gameplay unchanged");
+    return true;
+}
+void WaterTraceFrame(zCModel* model) {
+    if(changingWorld||shuttingDown||state.saving||!player||!model||model!=player->GetModel()
+       ||!player->GetHomeWorld()||!ztimer||!Context())return;
+    const auto* ai=player->GetAnictrl();
+    if(!ai||ai->model!=model||ai->vob!=player)return;
+    const auto now=GetTickCount64();
+    const int action=ai->GetActionMode();
+    const bool wet=ai->waterLevel!=0||action==ANI_ACTION_WATERWALK||action==ANI_ACTION_SWIM||action==ANI_ACTION_DIVE;
+    if(wet) {
+        if(!waterTrace.wetUntil||now>=waterTrace.wetUntil){++waterTrace.episode;waterTrace.seen=false;}
+        waterTrace.wetUntil=now+2000;
+    }
+    if(!waterTrace.wetUntil||now>=waterTrace.wetUntil){if(waterTrace.wetUntil)WaterTraceReset();return;}
+    const auto time=static_cast<std::uint32_t>(ztimer->totalTime);
+    if(waterTrace.seen&&time-waterTrace.lastGame<20)return;
+    if(!TurnRig(model)||!WaterTraceOpen())return;
+    waterTrace.seen=true;waterTrace.lastGame=time;
+    const auto pos=player->GetPositionWorld(),at=player->GetAtVectorWorld();
+    const auto* object=player->GetCollisionObject();
+    const zCCollObjectCharacter* cc=nullptr;
+    if(object) {
+        const auto* cls=object->GetCollObjClass();
+        if(cls==zCCollObjectCharacter::S_GetCollObjClass()||cls==&oCCollObjectCharacter::s_oCollObjClass)
+            cc=static_cast<const zCCollObjectCharacter*>(object);
+    }
+    const auto* spatial=cc?&cc->m_oSpatialState:nullptr;
+    const bool sv=spatial&&!spatial->m_bIsUninited;
+    const bool floor=sv&&spatial->m_poFloorPoly,water=sv&&spatial->m_poWaterPoly;
+    const float fy=sv&&std::isfinite(spatial->m_fFloorY)?spatial->m_fFloorY:-999999.f;
+    const float wy=sv&&std::isfinite(spatial->m_fWaterY)?spatial->m_fWaterY:-999999.f;
+    const bool depth=floor&&water&&fy>-999999.f&&wy>-999999.f&&wy>=fy;
+    const bool back=zinput&&zinput->GetState(zLOGICKEY_DOWN)>.5f;
+    const bool strafe=zinput&&(zinput->GetState(zLOGICKEY_STRAFELEFT)>.5f||zinput->GetState(zLOGICKEY_STRAFERIGHT)>.5f);
+    auto& out=waterTrace.out;
+    out<<double(now-waterTrace.epoch)*.001<<','<<waterTrace.episode<<','<<time<<','<<state.enabled<<','<<ForwardHeld()<<','<<back<<','<<strafe<<','<<player->GetWeaponMode()<<','<<bool(player->GetLeftHand()||player->GetRightHand())<<','<<(player->GetBodyState()&BS_ONLY_STATE)<<','<<ai->GetActionMode()<<','<<int(ai->state)<<','<<ai->waterLevel<<','<<int(ai->oldWaterLevel)<<','<<ai->aboveFloor<<','<<ai->feetY<<','<<ai->headY<<','<<ai->config.zMV_WATER_DEPTH_KNEE<<','<<ai->config.zMV_WATER_DEPTH_CHEST<<','<<sv<<','<<floor<<','<<water<<','<<(sv&&spatial->m_bFloorIsVob)<<','<<(sv&&spatial->m_bFloorIsStair)<<','<<fy<<','<<wy<<','<<(depth?wy-fy:-1.f)<<','<<(cc&&cc->m_oInterferenceReport.blocking.floorTooSteepUp)<<','<<(cc&&cc->m_oInterferenceReport.blocking.floorTooSteepDown)<<','<<int(ai->forceModelHalt)<<','<<pos[0]<<','<<pos[1]<<','<<pos[2]<<','<<at[0]<<','<<at[1]<<','<<at[2]<<','<<model->vobTrans[0]<<','<<model->vobTrans[1]<<','<<model->vobTrans[2]<<','<<model->timeScale<<','<<WadeModel(model);
+    for(int j:{0,1,11,18,28,32}) {
+        auto mat=player->GetTrafoModelNodeToWorld(model->nodeList[j]);
+        out<<','<<mat[0][3]<<','<<mat[1][3]<<','<<mat[2][3];
+    }
+    // A validated fixed-size pelvis channel list includes outgoing source
+    // and incoming target simultaneously, even when a BLEND has no MAN.
+    const auto* node=model->nodeList[1];
+    const int count=node->numNodeAnis;
+    for(int j=0;j<6;++j) {
+        const zCModelAniActive* active=nullptr;float weight=-1.f;
+        if(count>=0&&count<=6&&j<count) {
+            const auto& entry=node->nodeAniList[j];bool valid=false;
+            for(int k=0;k<6;++k)if(entry.modelAni&&entry.modelAni==model->aniChannels[k])valid=true;
+            if(valid){active=entry.modelAni;weight=entry.weight;}
+        }
+        if(active&&active->protoAni){
+            const auto* p=active->protoAni;
+            out<<','<<p->aniName.ToChar()<<','<<int(p->aniType)<<','<<active->actFrame<<','<<p->numFrames<<','<<p->fpsRate<<','<<active->isFadingOut<<','<<weight;
+        }else out<<",,-1,-1,0,0,0,-1";
+    }
+    out<<'\n';++waterTrace.rows;
+    if(waterTrace.rows%20==0||waterTrace.rows>=16000)out.flush();
+    if(!out){waterTrace.failed=true;WaterTraceReset();Log("water trace write failed; gameplay unchanged");}
 }
 
 void ApplyTurnNode(zCModelNodeInst* node,zCModel* model) {
@@ -2293,7 +2387,7 @@ void __fastcall AdvanceAnis(zCModel* model,void* edx) {
     struct TurnScope {
         zCModel* m; bool hero;
         explicit TurnScope(zCModel* p):m(p),hero(p&&player&&p==player->GetModel()) {if (hero) {BeginTurn(m);BeginFallPose(m);}}
-        ~TurnScope(){if (hero) {EndFallPose(m);EndTurn(m);FinishNativeFallVariants(m);U2TraceFrame(m);}}
+        ~TurnScope(){if (hero) {EndFallPose(m);EndTurn(m);FinishNativeFallVariants(m);U2TraceFrame(m);WaterTraceFrame(m);}}
     } turnScope(model);
     if (model && player && model==player->GetModel()) {
         // C5 gets first priority. M2 is an independent native automatic
@@ -2337,7 +2431,7 @@ void __fastcall Save(oCGame* game,void* edx,int slot,zBOOL globals) {
     // a particularly bad moment if a brake/acceleration is in progress.
     struct SavingScope {
         bool prior;
-        SavingScope():prior(state.saving) {U2StopTrace();state.saving=true;}
+        SavingScope():prior(state.saving) {U2StopTrace();WaterTraceReset();state.saving=true;}
         ~SavingScope() {state.saving=prior;}
     } guard;
     SaveHook(game,edx,slot,globals);
