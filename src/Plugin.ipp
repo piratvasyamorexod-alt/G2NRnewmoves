@@ -45,6 +45,9 @@ zCModelPrototype* pinnedRoot=nullptr;
 std::array<zCModelPrototype*,OwnedNames.size()> pinnedProtos{};
 bool pinRejected=false;
 bool previousBraking=false;
+ULONGLONG r3TraceBrakeStart=0;
+zCModel* r3TraceBrakeModel=nullptr;
+zVEC3 r3TraceBrakePosition;
 ULONGLONG disabledBrakeSince=0;
 zCModel* disabledBrakeModel=nullptr;
 bool landOverlayFailed=false, fallOverlayFailed=false, wadeOverlayFailed=false;
@@ -84,7 +87,7 @@ void Log(const char* line) {
         file.open(path,std::ios::app);
     }
     if (!file) { file.clear(); file.open("G2NRSprint.log",std::ios::app); }
-    if (file) file << "[G2NRSprint 0.4.34] " << line << '\n';
+    if (file) file << "[G2NRSprint 0.4.35] " << line << '\n';
 }
 bool Focus() {
     HWND window=GetForegroundWindow();
@@ -940,6 +943,7 @@ void SelectGait(bool fast) {
     midArmed=false;lowArmed=false;
     landOverlayFailed=false;fallOverlayFailed=false;lastLandSignature=0;
     previousLanding=false;previousBraking=false;
+    r3TraceBrakeStart=0;r3TraceBrakeModel=nullptr;
     Log(fast?"gait selected: potion R3 (25 km/h)":"gait selected: normal Y R1 Final (18.7 km/h)");
 }
 void Remove() {
@@ -981,6 +985,7 @@ void Reset() {
     ClearFall();
     disabledBrakeSince=0;disabledBrakeModel=nullptr;
     previousLanding=false; previousLandingBody=-1; previousBraking=false;
+    r3TraceBrakeStart=0;r3TraceBrakeModel=nullptr;
     RemoveWade(); Remove(); SelectGait(false);r3Failed=false; state.reset(); knownHero=nullptr; knownWorld=nullptr; loggedUnsupported=false; landOverlayFailed=false; fallOverlayFailed=false; wadeOverlayFailed=false;
 }
 void TraceLanding() {
@@ -998,7 +1003,24 @@ void TraceLanding() {
     }
     previousLanding=active; previousLandingBody=active?body:-1;
     const bool braking=BrakingActive(model);
-    if (braking!=previousBraking) Log(braking?"braking active":"braking ended");
+    if (braking!=previousBraking) {
+        Log(braking?"braking active":"braking ended");
+        if (braking && gaitR3 && model && Context()) {
+            r3TraceBrakeStart=GetTickCount64();r3TraceBrakeModel=model;
+            r3TraceBrakePosition=player->GetPositionWorld();
+            char msg[128]{};
+            std::snprintf(msg,sizeof(msg),"R3 brake begin: W=%d model=%s",ForwardHeld()?1:0,player->GetWeaponMode()==NPC_WEAPON_MAG?"magic":"normal");
+            Log(msg);
+        } else if (!braking && r3TraceBrakeStart && r3TraceBrakeModel==model && gaitR3) {
+            const auto pos=player->GetPositionWorld();
+            const auto dx=pos[0]-r3TraceBrakePosition[0],dz=pos[2]-r3TraceBrakePosition[2];
+            char msg[144]{};
+            std::snprintf(msg,sizeof(msg),"R3 brake end: W=%d elapsed_ms=%llu displacement_cm=%.1f",ForwardHeld()?1:0,
+                static_cast<unsigned long long>(GetTickCount64()-r3TraceBrakeStart),std::sqrt(dx*dx+dz*dz));
+            Log(msg);r3TraceBrakeStart=0;r3TraceBrakeModel=nullptr;
+        }
+    }
+    if (!gaitR3 || r3TraceBrakeModel!=model) {r3TraceBrakeStart=0;r3TraceBrakeModel=nullptr;}
     previousBraking=braking;
 }
 
@@ -1844,6 +1866,7 @@ void Tick() {
         disabledBrakeSince=0;disabledBrakeModel=nullptr;
         state.reset(); knownHero=player; knownWorld=player->GetHomeWorld(); loggedUnsupported=false; landOverlayFailed=false; fallOverlayFailed=false; wadeOverlayFailed=false;
         previousLanding=false; previousLandingBody=-1; previousBraking=false;
+    r3TraceBrakeStart=0;r3TraceBrakeModel=nullptr;
         RemoveWade(); Remove(); SelectGait(false);r3Failed=false;
     }
     TraceLanding();

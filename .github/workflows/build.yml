@@ -1,7 +1,7 @@
 name: Build G2NRSprint
 on:
   push:
-    branches: [main, feat/highclimb-c3, diag/highclimb-transition, feat/midclimb-m2, feat/lowclimb-l2, feat/turn-t2, feat/sprint-r3, fix/potion-r3, fix/r3-release, feat/r1b-run, diag/u2-r1b, feat/r1h-run, feat/r1-final, feat/fall-air3, diag/water-transition, fix/hard-landing, fix/magic-fall-loop, fix/persistent-fall-slots]
+    branches: [main, feat/highclimb-c3, diag/highclimb-transition, feat/midclimb-m2, feat/lowclimb-l2, feat/turn-t2, feat/sprint-r3, fix/potion-r3, fix/r3-release, feat/r1b-run, diag/u2-r1b, feat/r1h-run, feat/r1-final, feat/fall-air3, diag/water-transition, fix/hard-landing, fix/magic-fall-loop, fix/persistent-fall-slots, fix/r3-direct-brake]
   pull_request:
   workflow_dispatch:
 permissions:
@@ -16,6 +16,7 @@ jobs:
           python-version: '3.12'
       - run: python tools/package.py --check
       - run: python tests/r1_final_assets.py
+      - run: python tests/r3_brake_assets.py
       - run: python tests/native_faith_assets.py
       - run: python tests/native_hard_assets.py
       - run: g++ -std=c++17 -Wall -Wextra -Werror tests/fall_pose.cpp -o /tmp/fall-pose && /tmp/fall-pose

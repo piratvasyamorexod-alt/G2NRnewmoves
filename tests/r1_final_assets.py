@@ -5,7 +5,7 @@ p=Path(__file__).resolve().parents[1];a=p/'assets/animations'
 c=json.loads((p/'tools/authoring/R1Final/contract.json').read_text())
 m=json.loads((a/'manifest.json').read_text())
 h=lambda b:hashlib.sha256(b).hexdigest()
-assert m['version']=='0.4.34' and len(m['entries'])==81
+assert m['version']=='0.4.35' and len(m['entries'])==81
 assert set(c['changed'])|set(c['unchanged'])=={x['file'] for x in m['entries'] if '_FAITH' not in x['file'] and '_MFAITH' not in x['file'] and '_HARD_' not in x['file']}
 assert len(c['changed'])==15 and len(c['unchanged'])==54
 def raw(n):
@@ -17,7 +17,12 @@ def raw(n):
    assert struct.unpack_from('<34I',data,4)==tuple(range(34))
    return data[140:]
  raise AssertionError(n)
-for n,sha in c['unchanged'].items():assert h((a/n).read_bytes())==sha,n
+r3=json.loads((p/'tools/authoring/R3Brake/contract.json').read_text())
+for n,sha in c['unchanged'].items():
+    if n in r3:
+        assert r3[n]['old_sha256']==sha,n
+        sha=r3[n]['new_sha256']
+    assert h((a/n).read_bytes())==sha,n
 for n,item in c['changed'].items():
  b=raw(n);data=(a/n).read_bytes()
  assert len(data)==item['size'] and h(data)==item['sha256'],n

@@ -1,5 +1,5 @@
 {
-  "version": "0.4.34",
+  "version": "0.4.35",
   "entries": [
     {
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT-S_MAGRUNL.MAN",
@@ -277,15 +277,15 @@
     {
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_R3-T_MAGRUNL_2_MAGRUN.MAN",
       "file": "G2NR_SPRINT_R3-T_MAGRUNL_2_MAGRUN.MAN",
-      "size": 17122,
-      "sha256": "c3d9c10791143c37c117f96131ed74c79c7650c1198f0f988830bd8c2460d756",
+      "size": 11002,
+      "sha256": "1da8fb095ff2fba49c571886fa9181a27fd5fb66bfcb7da467017f10a2b492c3",
       "attributes": 32
     },
     {
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_R3-T_MAGRUNR_2_MAGRUN.MAN",
       "file": "G2NR_SPRINT_R3-T_MAGRUNR_2_MAGRUN.MAN",
-      "size": 17122,
-      "sha256": "04a56357a1f5897b0c6c87a0289ea1edf60597601a5ce48c94647d295fe2f5f7",
+      "size": 11002,
+      "sha256": "c23d2f8d4e80c09d9bf411e97456647acf9f15e321206a8bdc92e4329f7228e0",
       "attributes": 32
     },
     {
@@ -298,15 +298,15 @@
     {
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_R3-T_RUNL_2_RUN.MAN",
       "file": "G2NR_SPRINT_R3-T_RUNL_2_RUN.MAN",
-      "size": 17104,
-      "sha256": "b81a4d6e415cdd5492efc5489d8b6502b66eb60b1003ed9957858e26d78efc26",
+      "size": 10984,
+      "sha256": "69c62bb32d243d2fbb23e056b5620e05431cf91840c5710c2ae0f4727bfc6dc8",
       "attributes": 32
     },
     {
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_R3-T_RUNR_2_RUN.MAN",
       "file": "G2NR_SPRINT_R3-T_RUNR_2_RUN.MAN",
-      "size": 17104,
-      "sha256": "10a888df585d271342e7ba157d0059c04545a6bf1eb57f7c7b2d6b7549ece185",
+      "size": 10984,
+      "sha256": "59f2f7eed54091b89c9b4ceeac57fb09042a02cd6bb369f7ed7e3c104ed14187",
       "attributes": 32
     },
     {
@@ -327,7 +327,7 @@
       "path": "_WORK/DATA/ANIMS/_COMPILED/G2NR_SPRINT_R3.MSB",
       "file": "G2NR_SPRINT_R3.MSB",
       "size": 1669,
-      "sha256": "e525cbe04c7ae1e952145392691584f55610eb9cab5e8f7c5c07a613b4ccf687",
+      "sha256": "e48d10c8d5f3613c05d7c345d22be8aaf5c9d2793473037eba61ff64b361897f",
       "attributes": 32
     },
     {

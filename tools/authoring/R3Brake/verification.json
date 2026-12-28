@@ -1,0 +1,46 @@
+{
+  "T_RUNL_2_RUN": {
+    "frames": 26,
+    "fps": 50,
+    "travel_cm": 92.49261390266474,
+    "floor_min_cm": -0.299877100748116,
+    "initial_m_s": 6.919847189623397,
+    "terminal_m_s": 0.0,
+    "monotone_distance": true,
+    "seam_first_nonroot_rotations": true,
+    "seam_last_nonroot_rotations": true
+  },
+  "T_RUNR_2_RUN": {
+    "frames": 26,
+    "fps": 50,
+    "travel_cm": 92.49261390266474,
+    "floor_min_cm": -0.30046581482602974,
+    "initial_m_s": 6.919847189623397,
+    "terminal_m_s": 0.0,
+    "monotone_distance": true,
+    "seam_first_nonroot_rotations": true,
+    "seam_last_nonroot_rotations": true
+  },
+  "T_MAGRUNL_2_MAGRUN": {
+    "frames": 26,
+    "fps": 50,
+    "travel_cm": 92.50093270023353,
+    "floor_min_cm": -0.3003545240881138,
+    "initial_m_s": 6.921301746158861,
+    "terminal_m_s": 0.0,
+    "monotone_distance": true,
+    "seam_first_nonroot_rotations": true,
+    "seam_last_nonroot_rotations": true
+  },
+  "T_MAGRUNR_2_MAGRUN": {
+    "frames": 26,
+    "fps": 50,
+    "travel_cm": 92.50582685135305,
+    "floor_min_cm": -0.3014705867810967,
+    "initial_m_s": 6.920383389573544,
+    "terminal_m_s": 0.0,
+    "monotone_distance": true,
+    "seam_first_nonroot_rotations": true,
+    "seam_last_nonroot_rotations": true
+  }
+}
