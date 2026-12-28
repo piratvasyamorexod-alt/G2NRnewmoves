@@ -5,6 +5,14 @@
 using namespace G2NRSprint::fallpose;
 double norm(Vec v){return std::sqrt(v.x*v.x+v.y*v.y+v.z*v.z);}
 int main(){
+    assert(magicForwardExit(true,false,false));assert(!magicForwardExit(false,false,false));
+    assert(!magicForwardExit(true,true,false));assert(!magicForwardExit(true,false,true));
+    assert(magicGroundedRepeat(3,true,true,true,2.,4.,-119.,5.));
+    assert(!magicGroundedRepeat(2,true,true,true,2.,4.,-119.,5.));
+    assert(!magicGroundedRepeat(4,false,true,true,2.,4.,-119.,5.));
+    assert(!magicGroundedRepeat(4,true,true,false,2.,4.,-119.,5.));
+    assert(!magicGroundedRepeat(4,true,true,true,2.,40.,-119.,5.));
+    assert(!magicGroundedRepeat(4,true,true,true,2.,4.,-1200.,500.));
     assert(hardCandidate(350.,900.,100.,2.));
     // Captured 0.4.30 normal (W=1) and stationary (W=0) two metre falls.
     assert(hardCandidate(202.7,621.4,0.,6.3));

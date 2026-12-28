@@ -5,7 +5,7 @@ p=Path(__file__).resolve().parents[1];a=p/'assets/animations'
 c=json.loads((p/'tools/authoring/R1Final/contract.json').read_text())
 m=json.loads((a/'manifest.json').read_text())
 h=lambda b:hashlib.sha256(b).hexdigest()
-assert m['version']=='0.4.32' and len(m['entries'])==81
+assert m['version']=='0.4.33' and len(m['entries'])==81
 assert set(c['changed'])|set(c['unchanged'])=={x['file'] for x in m['entries'] if '_FAITH' not in x['file'] and '_MFAITH' not in x['file'] and '_HARD_' not in x['file']}
 assert len(c['changed'])==15 and len(c['unchanged'])==54
 def raw(n):
@@ -42,3 +42,12 @@ for n,item in c['seams'].items():
 assert h((p/'src/TurnT2Data.hpp').read_bytes())==c['turn_T2_sha256']
 assert h((p/'src/TurnR3Data.hpp').read_bytes())==c['turn_R3_sha256']
 print('R1 Final: verified all 69 assets, exact rotation seams, constant gait root-Y and separate R3')
+# The magic moving fall must hand over either to the magic-run first key
+# or to its matching left brake (release W), not the ordinary run.
+run=raw('G2NR_SPRINT-S_MAGRUNL.MAN')[:408]
+brake=raw('G2NR_SPRINT-T_MAGRUNL_2_MAGRUN.MAN')[:408]
+for name in ['G2NR_SPRINT_MFALL-T_FALLDN_2_RUNL.MAN','G2NR_SPRINT_MFAITH-T_FALLDN_2_RUNL.MAN']:
+    end=raw(name)[-408:]
+    for j in range(1,34):
+        assert end[j*12:j*12+6]==run[j*12:j*12+6]==brake[j*12:j*12+6],(name,j)
+print('Magic fall: all 33 non-root rotations match both phase-zero run and brake')

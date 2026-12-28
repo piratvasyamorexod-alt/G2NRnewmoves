@@ -84,7 +84,7 @@ void Log(const char* line) {
         file.open(path,std::ios::app);
     }
     if (!file) { file.clear(); file.open("G2NRSprint.log",std::ios::app); }
-    if (file) file << "[G2NRSprint 0.4.32] " << line << '\n';
+    if (file) file << "[G2NRSprint 0.4.33] " << line << '\n';
 }
 bool Focus() {
     HWND window=GetForegroundWindow();
@@ -1409,6 +1409,8 @@ struct FallPoseState {
     bool magic=false,choiceMade=false,faith2=false,landingSeen=false;
     bool airLogged=false,landingLogged=false,landingEventLogged=false;
     unsigned airNodes=0,landNodes=0,airNonzero=0,airRetained=0,airOverwritten=0,airReapplied=0;
+    unsigned nativeStandCalls=0;bool groundedRecovery=false,magicExitObserved=false;
+    zCModelAni* magicExitClip=nullptr;
     double airMaxAngle=0.;
     std::array<bool,34> airChanged{};
 };
@@ -1483,7 +1485,7 @@ void BeginFallPose(zCModel* model) {
             fallPose.hold=hold;fallPose.ms=now;fallPose.seen=true;
             fallPose.holdSeen=true;fallPose.airNodes=0;fallPose.airLogged=false;
             fallPose.airNonzero=fallPose.airRetained=fallPose.airOverwritten=fallPose.airReapplied=0;fallPose.airMaxAngle=0.;
-            fallPose.landingEventLogged=false;
+            fallPose.landingEventLogged=false;fallPose.nativeStandCalls=0;fallPose.groundedRecovery=false;fallPose.magicExitObserved=false;fallPose.magicExitClip=nullptr;
             fallPose.choiceMade=false;fallPose.faith2=false;fallPose.selected=nullptr;
             fallPose.landingSeen=false;fallPose.landingLogged=false;fallPose.landNodes=0;
             Log("Air3 native S_FALLDN episode started (visual only)");
@@ -1499,7 +1501,7 @@ void BeginFallPose(zCModel* model) {
         if(!fallPose.clock.active)fallPose.clock.start();
         fallPose.clock.advance(dt,fallPose.floorSignal.valid?ai->aboveFloor:2000.,-fallPose.observation.up,active->isFadingOut);
         fallPose.magic=mag;fallPose.lastHoldMs=now;
-        fallPose.airScope=fallPose.clock.active&&fallPose.clock.weight>0.;
+        fallPose.airScope=fallPose.clock.active&&fallPose.clock.weight>0.&&!(mag&&fallPose.landingEventLogged);
     } else {
         if(fallPose.holdSeen)LogAirEnd();
         fallPose.holdSeen=false;fallPose.hold=nullptr;fallPose.clock.reset();
@@ -1592,7 +1594,7 @@ zCModelAni* RecordFallLanding(zCAIPlayer* ai,zCModelAni* native,zCModelAni* sele
     if(fallPose.landingEventLogged){
         // A reentrant native ground callback may repeat the same impact
         // while the chosen slot is armed, even before an active channel exists.
-        for(auto& v:nativeFallVariants)if(VariantPresent(model,v)&&v.slot.armed&&
+        for(auto& v:nativeFallVariants)if(v.magic==(player->GetWeaponMode()==NPC_WEAPON_MAG)&&VariantPresent(model,v)&&v.slot.armed&&
             (v.pending||v.inStart||NativeVariantActive(model,v)))return v.slot.ani;
         return selected;
     }
@@ -1650,7 +1652,7 @@ void __fastcall BlendPelvis(zCModelNodeInst* node,void* edx,zCModel* model) {
     // refreshes a sampled Air3 joint while the same hold is still valid,
     // use precisely the last validated phase without advancing the clock.
     bool replay=false;int index=-1;
-    if(node&&model&&!fallPose.airScope&&fallPose.holdSeen&&fallPose.hold&&
+    if(node&&model&&!fallPose.airScope&&fallPose.holdSeen&&fallPose.hold&&!(fallPose.magic&&fallPose.landingEventLogged)&&
        FallPoseIdentity(model)&&ztimer&&fallPose.clock.weight>0.&&
        static_cast<std::uint32_t>(ztimer->totalTime)-fallPose.ms<=50u&&
        FallPoseAllowed(model)&&model->IsAniActive(fallPose.hold)) {
@@ -2273,6 +2275,102 @@ void AfterLowAdvance(zCModel* model) {
     }
 }
 
+
+// Magic fall clips end on the exact R1 magic gait phase zero. ZenGin
+// sets the successor of the original T_FALLDN_2_STAND ID in CheckFallStates,
+// not the redirected T_FALLDN_2_RUNL ID. Rebind the *active instance* to
+// the exact currently selected run/brake, instead of trusting a cached
+// prototype successor or starting an animation independently of the input.
+zCModelAni* MagicExitTarget(zCModel* model,bool forward) {
+    if(!model||gaitR3||!Compatible(model)||ConflictingRunOverlay(model))return nullptr;
+    const char* name=forward?"S_MAGRUNL":"T_MAGRUNL_2_MAGRUN";
+    const int id=model->GetAniIDFromAniName(zSTRING(name));if(id<0)return nullptr;
+    auto* a=model->GetAniFromAniID(id);
+    if(!a||!Eq(a->aniName,name)||a->aniType!=zMDL_ANI_TYPE_NORMAL||
+       a->numFrames!=(forward?33:26)||std::fabs(a->fpsRate-50.f)>.01f)return nullptr;
+    for(int i=1;i<model->modelProtoList.GetNumInList();++i)
+        if(OwnPrototype(model->modelProtoList[i])&&ProtoAni(model->modelProtoList[i],name)==a)return a;
+    return nullptr;
+}
+void SyncMagicFallSuccessor(zCModel* model) {
+    if(!model||!player||model!=player->GetModel()||player->GetWeaponMode()!=NPC_WEAPON_MAG||
+        !MotionEnabled()||gaitR3||changingWorld||shuttingDown||state.saving||!Context())return;
+    if(!HasLandingModel(model,"G2NR_SPRINT_MFALL")||!MagicExitTarget(model,true)||!MagicExitTarget(model,false))return;
+    for(int i=1;i<model->modelProtoList.GetNumInList();++i){
+        auto* p=model->modelProtoList[i];
+        if(!NamedPrototype(p,"G2NR_SPRINT_MFALL")&&!NamedPrototype(p,"G2NR_SPRINT_MFAITH"))continue;
+        auto* ani=const_cast<zCModelAni*>(ProtoAni(p,"T_FALLDN_2_RUNL"));
+        if(!ani||ani->numFrames!=49||!Eq(ani->nextAniName,"S_MAGRUNL"))continue;
+        auto* active=model->GetActiveAni(ani);
+        if(!active||active->protoAni!=ani||active->isFadingOut||!std::isfinite(active->actFrame))continue;
+        const bool back=zinput&&zinput->GetState(zLOGICKEY_DOWN)>.5f;
+        const bool strafe=zinput&&(zinput->GetState(zLOGICKEY_STRAFELEFT)>.5f||zinput->GetState(zLOGICKEY_STRAFERIGHT)>.5f);
+        const bool run=G2NRSprint::fallpose::magicForwardExit(ForwardHeld(),back,strafe);
+        auto* want=MagicExitTarget(model,run);if(!want)return;
+        // Never replace a foreign/scripted successor. Only select the
+        // normal/magic run, idle, or matching magic brake from this fall.
+        const auto recognised=[](const zCModelAni* a){return !a||Eq(a->aniName,"S_RUNL")||Eq(a->aniName,"S_RUN")||
+            Eq(a->aniName,"S_MAGRUN")||Eq(a->aniName,"S_MAGRUNL")||Eq(a->aniName,"T_MAGRUNL_2_MAGRUN");};
+        if(!recognised(active->nextAniOverride)||!recognised(active->nextAni))return;
+        if(active->nextAni!=want||active->nextAniOverride!=want){
+            active->nextAni=want;
+            active->nextAniOverride=want;
+            char msg[160]{};std::snprintf(msg,sizeof(msg),"magic fall successor: %s phase=%.2f W=%d",want->aniName.ToChar(),active->actFrame,run);Log(msg);
+        }
+        if(FallPoseIdentity(model)){fallPose.magicExitObserved=true;fallPose.magicExitClip=want;}
+        return;
+    }
+    if(FallPoseIdentity(model)&&fallPose.magicExitObserved){
+        auto* l=player->GetAnictrl()->GetLayerAni(1);
+        if(l&&l->protoAni&&!Eq(l->protoAni->aniName,"T_FALLDN_2_RUNL")){
+            char msg[180]{};std::snprintf(msg,sizeof(msg),"magic fall actual successor: expected=%s actual=%s phase=%.2f W=%d",
+                fallPose.magicExitClip?fallPose.magicExitClip->aniName.ToChar():"none",l->protoAni->aniName.ToChar(),l->actFrame,ForwardHeld());Log(msg);
+            fallPose.magicExitObserved=false;fallPose.magicExitClip=nullptr;
+        }
+    }
+}
+// The native caller is still responsible for collision correction and impact.
+// If it has already started the original stand landing but keeps calling
+// LandAndStartAni because S_FALLDN remains active on solid ground, retire
+// only that exact obsolete hold after independent ground/velocity checks.
+void RecoverMagicGroundHold(zCAIPlayer* ai,zCModelAni* native,zCModelAni* selected) {
+    if(!ai||!native||native!=selected||!player||ai!=player->GetAnictrl()||
+       ai->vob!=player||player->GetWeaponMode()!=NPC_WEAPON_MAG||ForwardHeld()||
+       !MotionEnabled()||!Context()||!ztimer||state.saving||changingWorld||shuttingDown)return;
+    auto* model=player->GetModel();
+    if(!model||!FallPoseIdentity(model)||!fallPose.holdSeen||fallPose.groundedRecovery||
+       !fallPose.hold||!Eq(native->aniName,"T_FALLDN_2_STAND")||
+       ProtoAni(model->modelProtoList[0],"T_FALLDN_2_STAND")!=native||
+       model->GetAniFromAniID(native->aniID)!=native||!FallPoseAllowed(model))return;
+    ++fallPose.nativeStandCalls;
+    const auto* stand=model->GetActiveAni(native);
+    auto* hold=model->GetActiveAni(fallPose.hold);
+    const bool standActive=stand&&stand->protoAni==native&&!stand->isFadingOut;
+    const bool holdActive=hold&&hold->protoAni==fallPose.hold;
+    const auto* object=player->GetCollisionObject();
+    const zCCollObjectCharacter* cc=nullptr;
+    if(object){const auto* cls=object->GetCollObjClass();
+        if(cls==zCCollObjectCharacter::S_GetCollObjClass()||cls==&oCCollObjectCharacter::s_oCollObjClass)
+            cc=static_cast<const zCCollObjectCharacter*>(object);}
+    const auto* spatial=cc?&cc->m_oSpatialState:nullptr;
+    const bool staticFloor=spatial&&!spatial->m_bIsUninited&&spatial->m_poFloorPoly&&!spatial->m_bFloorIsVob&&
+        !cc->m_oInterferenceReport.blocking.floorTooSteepUp&&!cc->m_oInterferenceReport.blocking.floorTooSteepDown&&ai->waterLevel==0;
+    const double gap=staticFloor?double(ai->feetY)-spatial->m_fFloorY:999999.;
+    const auto now=static_cast<std::uint32_t>(ztimer->totalTime);
+    const bool observation=fallPose.observation.valid&&now-fallPose.observation.ms<=100u;
+    if(fallPose.nativeStandCalls<=3||fallPose.nativeStandCalls%15==0){
+        auto* l=player->GetAnictrl()->GetLayerAni(1);
+        char msg[290]{};std::snprintf(msg,sizeof(msg),"magic native stand #%u repeat=%u stand=%d hold=%d layer=%s phase=%.2f static=%d floor=%.2f feet=%.2f up=%.1f horiz=%.1f obs=%d",
+            fallPose.serial,fallPose.nativeStandCalls,standActive,holdActive,l&&l->protoAni?l->protoAni->aniName.ToChar():"none",l?l->actFrame:-1.f,
+            staticFloor,ai->aboveFloor,gap,fallPose.observation.up,fallPose.observation.horizontal,observation);Log(msg);
+    }
+    if(!observation||!G2NRSprint::fallpose::magicGroundedRepeat(fallPose.nativeStandCalls,standActive,holdActive,staticFloor,
+        ai->aboveFloor,gap,fallPose.observation.up,fallPose.observation.horizontal))return;
+    fallPose.groundedRecovery=true;UndoFall(model);fallPose.airScope=false;
+    model->StopAni(fallPose.hold);
+    Log("magic native stand recovery: stopped only obsolete grounded S_FALLDN");
+}
+
 zCModelAni* MovingFall(zCAIPlayer* ai,zCModelAni* native) {
     if (!MotionEnabled() || state.saving || !native || !Eq(native->aniName,"T_FALLDN_2_STAND")
         || !player || ai!=player->GetAnictrl() || ai->vob!=player || !Context() || !ForwardHeld()
@@ -2289,6 +2387,7 @@ zCModelAni* MovingFall(zCAIPlayer* ai,zCModelAni* native) {
     if (DetectLandingVariant(model)!=LandVariant::Normal || ConflictingRunOverlay(model)
         || ProtoAni(model->modelProtoList[0],"T_FALLDN_2_STAND")!=native) return native;
     const bool mag=mode==NPC_WEAPON_MAG;
+    if(mag&&!gaitR3&&(!MagicExitTarget(model,true)||!MagicExitTarget(model,false)))return native;
     const char* expectedOverlay=mag?MagFallOverlay:FallOverlay;
     const char* expectedProto=ModeProto(mag?"G2NR_SPRINT_MFALL":"G2NR_SPRINT_FALL");
     const char* otherProto=ModeProto(mag?"G2NR_SPRINT_FALL":"G2NR_SPRINT_MFALL");
@@ -2327,9 +2426,14 @@ void __fastcall LandAndStart(zCAIPlayer* ai,void* edx,zCModelAni* native) {
         Log(msg);
     }
     selected=RecordFallLanding(ai,native,selected);
+    if(ai&&player&&ai==player->GetAnictrl()&&ai->vob==player&&player->GetWeaponMode()==NPC_WEAPON_MAG&&
+       fallPose.landingEventLogged&&FallPoseIdentity(player->GetModel())){UndoFall(player->GetModel());fallPose.airScope=false;}
     auto* v=player&&ai&&ai==player->GetAnictrl()&&ai->vob==player?NativeFallVariantFor(player->GetModel(),selected):nullptr;
     if(v)++v->inStart;
     FallLandingHook(ai,edx,selected);
+    if(ai&&player&&ai==player->GetAnictrl()&&ai->vob==player){
+        SyncMagicFallSuccessor(player->GetModel());RecoverMagicGroundHold(ai,native,selected);
+    }
     if(v){
         --v->inStart;
         auto* model=player&&ai&&ai==player->GetAnictrl()&&ai->vob==player?player->GetModel():nullptr;
@@ -2397,7 +2501,7 @@ auto AdvanceAnisHook=Union::CreateHook(SIGNATURE_OF(&zCModel::AdvanceAnis),&Adva
 void __fastcall AdvanceAnis(zCModel* model,void* edx) {
     struct TurnScope {
         zCModel* m; bool hero;
-        explicit TurnScope(zCModel* p):m(p),hero(p&&player&&p==player->GetModel()) {if (hero) {BeginTurn(m);BeginFallPose(m);}}
+        explicit TurnScope(zCModel* p):m(p),hero(p&&player&&p==player->GetModel()) {if (hero) {SyncMagicFallSuccessor(m);BeginTurn(m);BeginFallPose(m);}}
         ~TurnScope(){if (hero) {EndFallPose(m);EndTurn(m);FinishNativeFallVariants(m);U2TraceFrame(m);WaterTraceFrame(m);}}
     } turnScope(model);
     if (model && player && model==player->GetModel()) {

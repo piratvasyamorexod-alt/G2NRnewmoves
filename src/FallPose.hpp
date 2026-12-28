@@ -97,6 +97,17 @@ struct FloorSignal {
 // Conservative hard impacts: native landing event still decides damage.
 // This authored low-start starts nearly stationary, so do not select it
 // on a moving V6 landing or on an invalid terrain measurement.
+// A grounded native stand transition is already active. Only remove the
+// obsolete airborne animation on repeated impact; never alter physics,
+ // start a landing artificially, or touch a different animation.
+inline bool magicGroundedRepeat(unsigned callbacks,bool nativeStandActive,bool fallHoldActive,bool staticFloor,
+                                double floorGap,double feetGap,double up,double horizontal){
+    return callbacks>=3&&nativeStandActive&&fallHoldActive&&staticFloor&&
+        std::isfinite(floorGap)&&std::isfinite(feetGap)&&std::isfinite(up)&&std::isfinite(horizontal)&&
+        floorGap>=-8.&&floorGap<=10.&&std::abs(feetGap)<=12.&&std::abs(up)<=220.&&
+        horizontal>=0.&&horizontal<=120.;
+}
+inline bool magicForwardExit(bool w,bool back,bool strafe){return w&&!back&&!strafe;}
 inline bool hardCandidate(double drop,double down,double horizontal,double floor){
     return std::isfinite(drop)&&std::isfinite(down)&&std::isfinite(horizontal)&&std::isfinite(floor)&&
            drop>=180.&&drop<=650.&&down>=600.&&down<=1400.&&horizontal>=0.&&horizontal<=120.&&floor>=-8.&&floor<=12.;
