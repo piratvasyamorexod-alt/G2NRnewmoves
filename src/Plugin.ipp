@@ -87,7 +87,7 @@ void Log(const char* line) {
         file.open(path,std::ios::app);
     }
     if (!file) { file.clear(); file.open("G2NRSprint.log",std::ios::app); }
-    if (file) file << "[G2NRSprint 0.4.35] " << line << '\n';
+    if (file) file << "[G2NRSprint 0.4.36] " << line << '\n';
 }
 bool Focus() {
     HWND window=GetForegroundWindow();
@@ -2472,8 +2472,23 @@ zCModelAni* MovingFall(zCAIPlayer* ai,zCModelAni* native) {
     const char* expectedOverlay=mag?MagFallOverlay:FallOverlay;
     const char* expectedProto=ModeProto(mag?"G2NR_SPRINT_MFALL":"G2NR_SPRINT_FALL");
     const char* otherProto=ModeProto(mag?"G2NR_SPRINT_FALL":"G2NR_SPRINT_MFALL");
-    if (fallOverlayFailed || !HasOverlay(*player,expectedOverlay) || !HasLandingModel(model,expectedProto)
-        || HasLandingModel(model,otherProto)) return native;
+    if (fallOverlayFailed || !HasOverlay(*player,expectedOverlay) || !HasLandingModel(model,expectedProto)) {
+        Log("moving fall rejected: expected overlay unavailable"); return native;
+    }
+    // Since 0.4.34 normal R1 keeps magic V6 resident but hidden. Mere
+    // presence of that sparse prototype must not disable every normal fall.
+    // Still reject visible, failed, foreign or duplicate opposite overlays.
+    for(int i=1;i<model->modelProtoList.GetNumInList();++i){
+        auto* proto=model->modelProtoList[i];
+        if(!NamedPrototype(proto,otherProto))continue;
+        bool hidden=false;
+        if(!gaitR3&&!mag)for(auto& v:nativeFallVariants){
+            if(v.kind==NativeFallKind::MagicV6&&v.magic&&
+               G2NRSprint::nativeFallSlotHidden(v.slot,proto)&&!v.pending&&!v.inStart&&!NativeVariantActive(model,v))
+                hidden=true;
+        }
+        if(!hidden){Log("moving fall rejected: active or unknown opposite overlay");return native;}
+    }
     const char* name="T_FALLDN_2_RUNL";
     const char* next=mag?"S_MAGRUNL":"S_RUNL";
     const int id=model->GetAniIDFromAniName(zSTRING(name));

@@ -18,6 +18,14 @@ template<class Proto,class Ani> struct NativeFallSlot {
         proto=p;ani=a;id=i;armed=true;return true;
     }
 };
+// A resident prototype is not a competing overlay if its sole owned entry
+// is demonstrably hidden. Fail closed on stale, foreign or armed slots.
+template<class Proto,class Ani>
+bool nativeFallSlotHidden(const NativeFallSlot<Proto,Ani>& slot,const Proto* proto){
+    return proto&&slot.proto==proto&&slot.ani&&!slot.failed&&!slot.armed&&
+           slot.id>=0&&slot.id<slot.proto->protoAnis.GetNumInList()&&
+           slot.proto->protoAnis[slot.id]==nullptr;
+}
 template<class Proto,class Ani>
 bool nativeFallSlotConflicts(const NativeFallSlot<Proto,Ani>& requested,const NativeFallSlot<Proto,Ani>& other){
     return &requested!=&other&&requested.id>=0&&requested.id==other.id&&other.armed;

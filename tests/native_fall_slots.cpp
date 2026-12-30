@@ -19,6 +19,16 @@ int main(){
  assert(v6.bind(&m1,&magV6,1)&&v6.set(false));
  assert(mf.bind(&m2,&magFaith,1)&&mf.set(false));
  assert(!G2NRSprint::nativeFallSlotConflicts(v6,mf));
+ // Regression: a preloaded magic prototype remains in the list even
+ // when its sole animated ID falls through to the normal base.
+ assert(G2NRSprint::nativeFallSlotHidden(v6,&m1));
+ assert(!G2NRSprint::nativeFallSlotHidden(v6,&m2));
+ assert(v6.set(true)&&!G2NRSprint::nativeFallSlotHidden(v6,&m1));
+ assert(v6.set(false)&&G2NRSprint::nativeFallSlotHidden(v6,&m1));
+ m1.protoAnis[1]=&alien;
+ assert(!G2NRSprint::nativeFallSlotHidden(v6,&m1));
+ m1.protoAnis[1]=nullptr; v6.failed=true;
+ assert(!G2NRSprint::nativeFallSlotHidden(v6,&m1));v6.failed=false;
  assert(v6.set(true)&&G2NRSprint::nativeFallSlotConflicts(mf,v6));
  assert(v6.set(false)&&!G2NRSprint::nativeFallSlotConflicts(mf,v6));
  assert(mf.set(true)&&G2NRSprint::nativeFallSlotConflicts(v6,mf));
