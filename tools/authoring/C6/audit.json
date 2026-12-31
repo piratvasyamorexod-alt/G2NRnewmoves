@@ -1,0 +1,16 @@
+{
+  "G2NR_SPRINT_CLIMB-T_HANG_2_STAND.MAN": {
+    "sha256": "8a37f184dfd0976ebc37407b3e799bce092ff345dfb05feeea0c6fd411649bc8",
+    "wall_clearance_cm": 0.3409920395185111,
+    "ankle_drift_cm": 0.16437798964933487,
+    "hip_rise_cm": 26.829969875514507,
+    "sample_rate_hz": 800
+  },
+  "G2NR_SPRINT_R3_CLIMB-T_HANG_2_STAND.MAN": {
+    "sha256": "b46e3a33497368d1f3f8305966901b410c38f4d93d666012dfa9210f23005bf3",
+    "wall_clearance_cm": 0.3409920395185111,
+    "ankle_drift_cm": 0.16437798964933487,
+    "hip_rise_cm": 26.829969875514507,
+    "sample_rate_hz": 800
+  }
+}

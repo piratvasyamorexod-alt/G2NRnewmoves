@@ -87,7 +87,7 @@ void Log(const char* line) {
         file.open(path,std::ios::app);
     }
     if (!file) { file.clear(); file.open("G2NRSprint.log",std::ios::app); }
-    if (file) file << "[G2NRSprint 0.4.36] " << line << '\n';
+    if (file) file << "[G2NRSprint 0.4.37] " << line << '\n';
 }
 bool Focus() {
     HWND window=GetForegroundWindow();

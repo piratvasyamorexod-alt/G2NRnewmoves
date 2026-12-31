@@ -1,0 +1,12 @@
+{
+  "G2NR_SPRINT_CLIMB-T_HANG_2_STAND.MAN": {
+    "old_sha256": "6adeded82033a79c6e37a439c4db70b2985802d4be25d230add10ea50246cd9b",
+    "new_sha256": "8a37f184dfd0976ebc37407b3e799bce092ff345dfb05feeea0c6fd411649bc8",
+    "protected_samples_sha256": "5c256320cb114291505741a96daba8d0ce0229124e115a8f74ca8c1021fed404"
+  },
+  "G2NR_SPRINT_R3_CLIMB-T_HANG_2_STAND.MAN": {
+    "old_sha256": "6635b94db24883bf288e42ec1dac71fd19de5971543c762588b4c6de2536217b",
+    "new_sha256": "b46e3a33497368d1f3f8305966901b410c38f4d93d666012dfa9210f23005bf3",
+    "protected_samples_sha256": "5c256320cb114291505741a96daba8d0ce0229124e115a8f74ca8c1021fed404"
+  }
+}
