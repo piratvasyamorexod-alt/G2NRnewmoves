@@ -1,0 +1,10 @@
+{
+  "frames": 54,
+  "fps": 50,
+  "sha256": "772ee9f4b86dc85f0c764b8db56cc4623af0cb5be2c1de3d831226e53ffd8343",
+  "travel_cm": 483.9986338294111,
+  "triangle_clearance_cm": 0.1760490330474056,
+  "sample_rate_hz": 800,
+  "palm_drift_cm": 0.32616492056386437,
+  "minimum_floor_cm": -0.19455648975127282
+}

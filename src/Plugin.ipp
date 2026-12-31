@@ -10,6 +10,7 @@
 #include "NativeFallSlots.hpp"
 #include "turn_guard.hpp"
 #include "U2Trace.hpp"
+#include "VaultProbe.hpp"
 #include <locale>
 #include <iomanip>
 #include <cstring>
@@ -87,7 +88,7 @@ void Log(const char* line) {
         file.open(path,std::ios::app);
     }
     if (!file) { file.clear(); file.open("G2NRSprint.log",std::ios::app); }
-    if (file) file << "[G2NRSprint 0.4.37] " << line << '\n';
+    if (file) file << "[G2NRSprint 0.4.38] " << line << '\n';
 }
 bool Focus() {
     HWND window=GetForegroundWindow();
@@ -2627,10 +2628,83 @@ void __fastcall AdvanceAnis(zCModel* model,void* edx) {
     AdvanceAnisHook(model,edx);
     model->timeScale=prior;
 }
+
+// Vault V1 discovery only. Do not start a fly clip or disable the
+// character collider here: a ray corridor is not a swept collision volume.
+// Query only from the game render boundary, never within native collision
+// callbacks, and restore the shared world's public trace result.
+struct VaultTrace {
+    zCWorld* world=nullptr;
+    oCNpc* hero=nullptr;
+    std::uint32_t last=0,logged=0;
+    bool seen=false,reported=false;
+    G2NRSprint::u2diag::History motion;
+    G2NRSprint::vault::Result result=G2NRSprint::vault::Result::NoWall;
+};
+VaultTrace vaultTrace;
+void ObserveVault() {
+    using namespace G2NRSprint::vault;
+    if(!player||!ztimer||!zinput||!state.enabled||gaitR3||!MovementSafe()||
+       !ForwardHeld()||player->GetWeaponMode()!=NPC_WEAPON_NONE||
+       zinput->GetState(zLOGICKEY_DOWN)>.5f||
+       zinput->GetState(zLOGICKEY_STRAFELEFT)>.5f||
+       zinput->GetState(zLOGICKEY_STRAFERIGHT)>.5f) {vaultTrace=VaultTrace{};return;}
+    auto* ai=player->GetAnictrl();auto* model=player->GetModel();auto* world=player->GetHomeWorld();
+    if(!ai||!model||!world||ai->model!=model||ai->vob!=player||ai->waterLevel||
+       ai->state!=zCAIPlayer::zMV_STATE_STAND||ai->aboveFloor< -10.f||ai->aboveFloor>10.f||
+       !Compatible(model)||!ModelHasOwn(model)||ClimbBusy(model)||LandingActive(model)||
+       WadeBusy(model)||WadeNativeBusy(model)||ConflictingRunOverlay(model)){
+       vaultTrace=VaultTrace{};return;
+    }
+    const auto stage=U2Stage(model,false);
+    if(!stage.active||stage.frames!=33||std::strcmp(stage.name,"run")!=0){vaultTrace=VaultTrace{};return;}
+    if(vaultTrace.world!=world||vaultTrace.hero!=player){vaultTrace=VaultTrace{};vaultTrace.world=world;vaultTrace.hero=player;}
+    const auto time=static_cast<std::uint32_t>(ztimer->totalTime);
+    if(vaultTrace.seen&&time-vaultTrace.last<40)return;
+    vaultTrace.last=time;vaultTrace.seen=true;
+    const auto pos=player->GetPositionWorld(),at=player->GetAtVectorWorld();
+    const auto motion=vaultTrace.motion.sample(time,pos[0],pos[2]);
+    const double n=std::hypot(double(at[0]),double(at[2]));
+    if(!motion.valid||!std::isfinite(n)||n<.9||std::fabs(at[1])>.10f)return;
+    const float fx=float(at[0]/n),fz=float(at[2]/n);
+    const double speed=motion.vx*fx+motion.vz*fz,lateral=motion.vx*fz-motion.vz*fx;
+    if(speed<2.5||speed>6.0||std::fabs(lateral)>.65)return;
+    const auto* obj=player->GetCollisionObject();
+    if(!obj)return;const auto* cls=obj->GetCollObjClass();
+    if(cls!=zCCollObjectCharacter::S_GetCollObjClass()&&cls!=&oCCollObjectCharacter::s_oCollObjClass)return;
+    const auto* cc=static_cast<const zCCollObjectCharacter*>(obj);
+    const auto& sp=cc->m_oSpatialState;
+    if(sp.m_bIsUninited||!sp.m_poFloorPoly||sp.m_bFloorIsVob||sp.m_poWaterPoly||
+       !std::isfinite(sp.m_fFloorY))return;
+    const float fy=sp.m_fFloorY;
+    if(!std::isfinite(pos[0])||!std::isfinite(pos[1])||!std::isfinite(pos[2])||std::fabs(pos[1]-fy)>250)return;
+    struct RestoreReport {zCWorld* w;zTTraceRayReport prior;~RestoreReport(){w->traceRayReport=prior;}} restore{world,world->traceRayReport};
+    auto toWorld=[&](Point p){return zVEC3(pos[0]+fz*p.x+fx*p.z,fy+p.y,pos[2]-fx*p.x+fz*p.z);};
+    auto ray=[&](Point a,Point b)->Hit{
+        const auto start=toWorld(a),end=toWorld(b);
+        constexpr int flags=zTRACERAY_VOB_BBOX|zTRACERAY_STAT_POLY|zTRACERAY_POLY_NORMAL|
+            zTRACERAY_POLY_2SIDED|zTRACERAY_POLY_TEST_WATER;
+        if(!world->TraceRayNearestHit(start,end-start,static_cast<zCVob*>(player),flags))return {};
+        const auto& r=world->traceRayReport;const auto& p=r.foundIntersection;const auto& q=r.foundPolyNormal;
+        if(!r.foundHit||r.foundVob||!r.foundPoly||!r.foundPoly->material||
+           r.foundPoly->material->matGroup==zMAT_GROUP_WATER)return {Kind::Other};
+        return {Kind::Static,{(p[0]-pos[0])*fz-(p[2]-pos[2])*fx,p[1]-fy,(p[0]-pos[0])*fx+(p[2]-pos[2])*fz},
+            {q[0]*fz-q[2]*fx,q[1],q[0]*fx+q[2]*fz}};
+    };
+    const auto s=inspect(ray);
+    if(s.result==Result::NoWall){vaultTrace.reported=false;return;}
+    if(vaultTrace.reported&&time-vaultTrace.logged<350)return;
+    vaultTrace.reported=true;vaultTrace.logged=time;vaultTrace.result=s.result;
+    char msg[300]{};
+    std::snprintf(msg,sizeof(msg),"Vault V1 probe (read-only): result=%s front=%.1f height=%.1f rear=%.1f rays=%d phase=%.2f speed=%.2fm/s lateral=%.2fm/s world=%.1f,%.1f,%.1f",
+       name(s.result),s.front,s.height,s.depth,s.rays,stage.phase,speed,lateral,pos[0],fy,pos[2]);
+    Log(msg);
+}
+
 void __fastcall Render(oCGame*,void*);
 auto RenderHook=Union::CreateHook(SIGNATURE_OF(&oCGame::Render),&Render,Union::HookType::Hook_Detours);
 void __fastcall Render(oCGame* game,void* edx) {
-    if (game==ogame) Tick();
+    if (game==ogame) { Tick(); ObserveVault(); }
     RenderHook(game,edx);
 }
 void __fastcall Save(oCGame*,void*,int,zBOOL);

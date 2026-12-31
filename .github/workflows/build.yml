@@ -15,6 +15,8 @@ jobs:
         with:
           python-version: '3.12'
       - run: python tools/package.py --check
+      - run: python tests/vault_assets.py
+      - run: g++ -std=c++17 -Wall -Wextra -Werror tests/vault_probe.cpp -o /tmp/vault-probe && /tmp/vault-probe
       - run: python tests/r1_final_assets.py
       - run: python tests/r3_brake_assets.py
       - run: python tests/native_faith_assets.py
